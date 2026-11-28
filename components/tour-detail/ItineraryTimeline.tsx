@@ -2,17 +2,15 @@
 
 import React, { useState } from "react";
 import { ItineraryStop } from "@/types/tour";
-import { Clock, Ticket, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 interface ItineraryTimelineProps {
   stops?: ItineraryStop[];
   itinerary?: ItineraryStop[];
-  totalDuration?: string;
 }
 
-export function ItineraryTimeline({ stops, itinerary, totalDuration }: ItineraryTimelineProps) {
+export function ItineraryTimeline({ stops, itinerary }: ItineraryTimelineProps) {
   const stopsList = stops || itinerary || [];
-  const durationText = totalDuration || "2 to 4 hours";
 
   // Store expanded state per stop; first 3 open by default
   const [openStops, setOpenStops] = useState<Record<number, boolean>>({
@@ -33,7 +31,7 @@ export function ItineraryTimeline({ stops, itinerary, totalDuration }: Itinerary
         <div>
           <h2 className="text-base sm:text-lg font-bold text-neutral-900">Tour Itinerary</h2>
           <p className="text-xs text-neutral-500 mt-1">
-            Total duration: {durationText} • {stopsList.length} major stops and landmarks
+            {stopsList.length} major stops and landmarks
           </p>
         </div>
       </div>
@@ -55,18 +53,6 @@ export function ItineraryTimeline({ stops, itinerary, totalDuration }: Itinerary
                   className="flex items-start justify-between cursor-pointer select-none gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500 mb-1.5">
-                      <span className="flex items-center font-medium">
-                        <Clock className="w-3.5 h-3.5 mr-1 text-neutral-400 flex-shrink-0" />
-                        <span>{stop.duration}</span>
-                      </span>
-                      {stop.admissionIncluded && (
-                        <span className="inline-flex items-center text-brand-dark bg-brand-light px-2 py-0.5 rounded font-semibold text-[10px] border border-brand-primary/20">
-                          <Ticket className="w-3 h-3 mr-1 text-brand-primary flex-shrink-0" />
-                          <span>Admission Included</span>
-                        </span>
-                      )}
-                    </div>
                     <h3 className="text-xs sm:text-sm font-bold text-neutral-900 leading-snug">
                       {stop.title}
                     </h3>

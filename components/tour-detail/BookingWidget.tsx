@@ -1,16 +1,13 @@
 "use client";
 
-import React, { useState, useId, useEffect, useCallback } from "react";
-import { createPortal } from "react-dom";
+import React, { useState, useId, useEffect } from "react";
+import Link from "next/link";
 import { PackageOption, CustomerBooking, SpecialRequirements } from "@/types/tour";
-import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import {
   Calendar as CalendarIcon,
   Users,
   ShieldCheck,
   CheckCircle2,
-  Clock,
-  CalendarCheck,
   ClipboardList,
   ChevronDown,
   ChevronUp,
@@ -28,9 +25,22 @@ import {
 } from "lucide-react";
 
 interface BookingWidgetProps {
-  packageOptions: PackageOption[];
-  basePrice: number;
+  packageOption: PackageOption;
   tourTitle: string;
+  returnHref: string;
+}
+
+function formatDateForInput(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getDateOffset(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return formatDateForInput(date);
 }
 
 // Preset dietary choices
@@ -65,34 +75,36 @@ const PREPARATION_OPTIONS = [
   "All Standard Gear (Nothing Special)",
 ];
 
-export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingWidgetProps) {
+export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingWidgetProps) {
   const datePickerId = useId();
-  const [selectedDate, setSelectedDate] = useState<string>("2026-11-25");
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [adults, setAdults] = useState<number>(2);
   const [children, setChildren] = useState<number>(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string>(packageOptions[0].id);
 
-  // Popover toggles in the sidebar widget
+  // Popover toggles in the booking form
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
   const [showTravelerPicker, setShowTravelerPicker] = useState<boolean>(false);
 
-  // Modal states
-  const [mounted, setMounted] = useState<boolean>(false);
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [modalStep, setModalStep] = useState<"form" | "confirmed">("form");
+  const [bookingStep, setBookingStep] = useState<"form" | "confirmed">("form");
 
   useEffect(() => {
-    setMounted(true);
+    setSelectedDate(getDateOffset(1));
   }, []);
 
   // Form Fields - Contact
   const [fullName, setFullName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
+  const [nationality, setNationality] = useState<string>("");
+  const [pickupLocation, setPickupLocation] = useState<string>("");
+  const [preferredLanguage, setPreferredLanguage] = useState<string>("");
+  const [preferredLanguageOther, setPreferredLanguageOther] = useState<string>("");
+  const [emergencyContactName, setEmergencyContactName] = useState<string>("");
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Form Fields - Special Requirements
-  const [isSpecialReqExpanded, setIsSpecialReqExpanded] = useState<boolean>(true);
+  const [isSpecialReqExpanded, setIsSpecialReqExpanded] = useState<boolean>(false);
   const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
   const [dietaryNotes, setDietaryNotes] = useState<string>("");
   const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>([]);
@@ -104,33 +116,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
   // Last confirmed booking record
   const [lastBooking, setLastBooking] = useState<CustomerBooking | null>(null);
 
-  // Hook to completely disable background page scrolling when modal is active
-  useLockBodyScroll(isModalOpen);
-
-  // Sync modal state with sticky bar visibility
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("modal_visibility_change", { detail: { isOpen: isModalOpen } })
-      );
-      document.body.setAttribute("data-modal-open", isModalOpen ? "true" : "false");
-    }
-  }, [isModalOpen]);
-
-  // Close modal on Escape key press
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isModalOpen) return;
-      if (e.key === "Escape") {
-        closeModal();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isModalOpen]);
-
-  const activeOption =
-    packageOptions.find((opt) => opt.id === selectedOptionId) || packageOptions[0];
+  const activeOption = packageOption;
 
   // Dynamic price calculation
   const totalTravelers = adults + children;
@@ -164,29 +150,16 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
     }
   };
 
-  const dispatchModalEvent = (isOpen: boolean) => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("modal_visibility_change", { detail: { isOpen } })
-      );
-      document.body.setAttribute("data-modal-open", isOpen ? "true" : "false");
-    }
-  };
-
-  const closeModal = () => {
-    closeModal();
-  };
-
-  const handleOpenBookingModal = () => {
-    setShowDatePicker(false);
-    setShowTravelerPicker(false);
-    setModalStep("form");
-    setErrors({});
-    setIsModalOpen(true);
-  };
-
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
+
+    if (!selectedDate) {
+      newErrors.date = "Please choose a departure date.";
+    }
+
+    if (totalTravelers < 1) {
+      newErrors.travelers = "Please select at least one guest.";
+    }
 
     if (!fullName.trim()) {
       newErrors.fullName = "Please enter your full name.";
@@ -204,6 +177,28 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
       newErrors.phone = "Please enter a valid phone number.";
     }
 
+    if (!nationality.trim()) {
+      newErrors.nationality = "Please enter your nationality.";
+    }
+
+    if (!pickupLocation.trim()) {
+      newErrors.pickupLocation = "Please enter your pickup location.";
+    }
+
+    if (!preferredLanguage) {
+      newErrors.preferredLanguage = "Please choose your preferred language.";
+    } else if (preferredLanguage === "Other" && !preferredLanguageOther.trim()) {
+      newErrors.preferredLanguageOther = "Please specify your preferred language.";
+    }
+
+    if (emergencyContactName.trim() && !emergencyContactPhone.trim()) {
+      newErrors.emergencyContactPhone = "Please enter the emergency contact's phone number.";
+    } else if (!emergencyContactName.trim() && emergencyContactPhone.trim()) {
+      newErrors.emergencyContactName = "Please enter the emergency contact's name.";
+    } else if (emergencyContactPhone.trim() && emergencyContactPhone.trim().length < 6) {
+      newErrors.emergencyContactPhone = "Please enter a valid emergency contact phone number.";
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -212,9 +207,8 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
     e.preventDefault();
 
     if (!validateForm()) {
-      // Scroll modal to top of form errors if needed
-      const formEl = document.getElementById("booking-modal-body");
-      if (formEl) formEl.scrollTo({ top: 0, behavior: "smooth" });
+      const formEl = document.getElementById("booking-form-fields");
+      formEl?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
@@ -243,6 +237,14 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
       totalTravelers,
       totalPrice,
       currency: "USD",
+      nationality: nationality.trim(),
+      pickupLocation: pickupLocation.trim(),
+      preferredLanguage,
+      preferredLanguageOther: preferredLanguage === "Other" ? preferredLanguageOther.trim() : undefined,
+      emergencyContact:
+        emergencyContactName.trim() && emergencyContactPhone.trim()
+          ? { name: emergencyContactName.trim(), phone: emergencyContactPhone.trim() }
+          : undefined,
       leadTraveler: {
         fullName: fullName.trim(),
         email: email.trim(),
@@ -264,38 +266,38 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
     }
 
     setLastBooking(newBooking);
-    setModalStep("confirmed");
+    setBookingStep("confirmed");
   };
 
   return (
     <div
       id="booking-section"
-      className="bg-white border border-neutral-200 rounded-2xl p-5 sm:p-6 shadow-sidebar sticky top-28 space-y-5"
+      className="space-y-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6"
     >
+      {bookingStep === "form" ? (
+        <>
       {/* Price Header */}
       <div className="pb-4 border-b border-neutral-200">
-        <div className="flex items-baseline justify-between flex-wrap gap-2">
-          <div>
-            <span className="text-xs text-neutral-500 block leading-tight font-medium">From</span>
-            <div className="flex items-baseline space-x-1.5">
-              <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight font-sans tabular-nums">
-                ${activeOption.price.toFixed(2)}
-              </span>
-              <span className="text-xs text-neutral-500 font-medium">per adult</span>
-            </div>
+        <div>
+          <span className="text-xs text-neutral-500 block leading-tight font-medium">Price per adult</span>
+          <div className="flex items-baseline space-x-1.5">
+            <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight font-sans tabular-nums">
+              ${activeOption.price.toFixed(2)}
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-brand-dark bg-brand-light px-2.5 py-1 rounded-full border border-brand-primary/20">
-            Lowest Price Guarantee
-          </span>
         </div>
       </div>
 
       {/* Select Date & Travelers Row */}
+      <div className="space-y-1">
+        <h3 className="text-sm font-bold text-neutral-900">Date and group size</h3>
+        <p className="text-xs text-neutral-500">Choose when you would like to visit and how many guests are coming.</p>
+      </div>
       <div className="space-y-3">
         {/* Date Selector Box */}
         <div className="relative">
           <label htmlFor={datePickerId} className="text-xs font-bold text-neutral-700 block mb-1">
-            Select Date
+            Select Date <span className="text-red-500">*</span>
           </label>
           <button
             id={datePickerId}
@@ -309,16 +311,19 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
             <div className="flex items-center space-x-2 truncate pr-2">
               <CalendarIcon className="w-4 h-4 text-brand-primary flex-shrink-0" />
               <span className="truncate">
-                {new Date(selectedDate).toLocaleDateString("en-US", {
+                {selectedDate ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
                   weekday: "short",
                   month: "short",
                   day: "numeric",
                   year: "numeric",
-                })}
+                }) : "Choose a date"}
               </span>
             </div>
             <ChevronDown className="w-4 h-4 text-neutral-400 flex-shrink-0" />
           </button>
+          {errors.date && (
+            <p className="mt-1 text-[11px] text-red-600">{errors.date}</p>
+          )}
 
           {/* Date Picker Dropdown Popover */}
           {showDatePicker && (
@@ -336,29 +341,33 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
 
               {/* Quick Preset Dates */}
               <div className="grid grid-cols-2 gap-2 text-xs">
-                {[
-                  { label: "Tomorrow", date: "2026-11-21" },
-                  { label: "This Weekend", date: "2026-11-22" },
-                  { label: "Next Monday", date: "2026-11-23" },
-                  { label: "Next Wednesday", date: "2026-11-25" },
-                ].map((preset) => (
-                  <button
-                    key={preset.date}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDate(preset.date);
-                      setShowDatePicker(false);
-                    }}
-                    className={`py-2 px-2.5 rounded-lg border text-left transition-colors ${
-                      selectedDate === preset.date
-                        ? "border-brand-primary bg-brand-light text-brand-dark font-bold"
-                        : "border-neutral-200 hover:bg-neutral-50 text-neutral-800"
-                    }`}
-                  >
-                    <span className="block font-semibold">{preset.label}</span>
-                    <span className="text-[10px] text-neutral-500">{preset.date}</span>
-                  </button>
-                ))}
+                {Array.from({ length: 4 }, (_, index) => {
+                  const offset = index + 1;
+                  const preset = {
+                    label: offset === 1 ? "Tomorrow" : `In ${offset} days`,
+                    date: getDateOffset(offset),
+                  };
+
+                  return (
+                    <button
+                      key={preset.date}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDate(preset.date);
+                        setErrors((prev) => ({ ...prev, date: "" }));
+                        setShowDatePicker(false);
+                      }}
+                      className={`py-2 px-2.5 rounded-lg border text-left transition-colors ${
+                        selectedDate === preset.date
+                          ? "border-brand-primary bg-brand-light text-brand-dark font-bold"
+                          : "border-neutral-200 hover:bg-neutral-50 text-neutral-800"
+                      }`}
+                    >
+                      <span className="block font-semibold">{preset.label}</span>
+                      <span className="text-[10px] text-neutral-500">{preset.date}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="mt-3 pt-3 border-t border-neutral-100">
@@ -368,10 +377,11 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                 <input
                   type="date"
                   value={selectedDate}
-                  min="2026-11-20"
+                  min={getDateOffset(0)}
                   onChange={(e) => {
                     if (e.target.value) {
                       setSelectedDate(e.target.value);
+                      setErrors((prev) => ({ ...prev, date: "" }));
                       setShowDatePicker(false);
                     }
                   }}
@@ -384,7 +394,9 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
 
         {/* Travelers Selector Box */}
         <div className="relative">
-          <label className="text-xs font-bold text-neutral-700 block mb-1">Travelers</label>
+          <label className="text-xs font-bold text-neutral-700 block mb-1">
+            Number of guests <span className="text-red-500">*</span>
+          </label>
           <button
             type="button"
             onClick={() => {
@@ -481,53 +493,6 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
         </div>
       </div>
 
-      {/* Package Options Radio List */}
-      <div className="space-y-2.5">
-        <label className="text-xs font-bold text-neutral-700 block">Choose Tour Package</label>
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-          {packageOptions.map((opt) => {
-            const isSelected = selectedOptionId === opt.id;
-            return (
-              <div
-                key={opt.id}
-                onClick={() => setSelectedOptionId(opt.id)}
-                className={`p-3 rounded-xl border text-xs cursor-pointer transition-all ${
-                  isSelected
-                    ? "border-brand-primary bg-brand-light/40 ring-1 ring-brand-primary"
-                    : "border-neutral-200 hover:border-neutral-300 bg-white"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start space-x-2.5 min-w-0">
-                    <input
-                      type="radio"
-                      name="packageOption"
-                      checked={isSelected}
-                      onChange={() => setSelectedOptionId(opt.id)}
-                      className="mt-0.5 text-brand-primary focus:ring-brand-primary flex-shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-neutral-900 leading-snug">{opt.title}</h4>
-                      <div className="flex items-center space-x-1.5 text-[11px] text-neutral-500 mt-0.5">
-                        <span className="flex items-center">
-                          <Clock className="w-3 h-3 mr-0.5 flex-shrink-0" />
-                          <span>{opt.duration}</span>
-                        </span>
-                        <span>•</span>
-                        <span>Departs {opt.startTime}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-extrabold text-neutral-900 whitespace-nowrap pl-1 text-right">
-                    ${opt.price.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Total Price Summary Box */}
       <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 space-y-2 text-xs">
         <div className="flex justify-between text-neutral-600">
@@ -555,16 +520,6 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
         <p className="text-[10px] text-neutral-500 text-right">Taxes and all booking fees included</p>
       </div>
 
-      {/* Main Call to Action Button */}
-      <button
-        type="button"
-        onClick={handleOpenBookingModal}
-        className="w-full py-3.5 px-4 bg-brand-primary hover:bg-brand-hover text-white text-sm font-extrabold rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 active:scale-[0.99]"
-      >
-        <CalendarCheck className="w-4 h-4" />
-        <span>Reserve Now & Pay Later</span>
-      </button>
-
       {/* Risk-Free Assurance Badges */}
       <div className="space-y-2 text-xs text-neutral-600 pt-2 border-t border-neutral-100">
         <div className="flex items-center space-x-2 text-brand-dark">
@@ -577,94 +532,8 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
         </div>
       </div>
 
-      {/* POPUP MODAL: Scroll-Locked Background Overlay Portaled to document.body */}
-      {isModalOpen && mounted && typeof document !== "undefined" && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="booking-modal-title"
-          onClick={(e) => {
-            // Close when clicking directly on the backdrop outside the modal dialog box
-            if (e.target === e.currentTarget) {
-              closeModal();
-            }
-          }}
-          className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm overflow-y-auto overscroll-contain p-2.5 sm:p-5 flex items-center justify-center animate-fadeIn"
-        >
-          <div
-            id="booking-modal-dialog"
-            className="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl border border-neutral-200 overflow-hidden my-auto"
-          >
-            {/* Modal Fixed Header */}
-            <div className="px-5 sm:px-6 py-4 border-b border-neutral-200 bg-white flex items-center justify-between sticky top-0 z-20 flex-shrink-0">
-              <div className="min-w-0 pr-4">
-                <div className="flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-brand-primary" />
-                  <h3 id="booking-modal-title" className="text-base sm:text-lg font-extrabold text-neutral-900 truncate">
-                    {modalStep === "form" ? "Complete Your Reservation" : "Reservation Confirmed"}
-                  </h3>
-                </div>
-                <p className="text-xs text-neutral-500 mt-0.5 truncate">
-                  {modalStep === "form"
-                    ? "Lock in your tickets now • Pay $0.00 today with Free Cancellation"
-                    : `Booking Reference: ${lastBooking?.id || "CE-2026-CONFIRMED"}`}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeModal}
-                className="w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-neutral-900 flex items-center justify-center transition-colors flex-shrink-0"
-                aria-label="Close booking modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            {modalStep === "form" ? (
-              <form onSubmit={handleSubmitBooking} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                {/* Modal Scrollable Body */}
-                <div id="booking-modal-body" className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6 overscroll-contain">
-                  {/* Trip Summary Card */}
-                  <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 text-xs space-y-2.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-bold tracking-wider uppercase text-brand-dark bg-brand-light px-2 py-0.5 rounded-md inline-block mb-1">
-                          Tour Selection
-                        </span>
-                        <h4 className="font-bold text-neutral-900 text-sm leading-snug">{tourTitle}</h4>
-                        <p className="text-neutral-600 mt-0.5 font-medium">{activeOption.title}</p>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <span className="text-[11px] text-neutral-500 block">Total Due</span>
-                        <span className="text-lg font-extrabold text-brand-dark font-sans tabular-nums">
-                          ${totalPrice.toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-neutral-200 text-neutral-700">
-                      <div>
-                        <span className="text-neutral-400 block text-[10px]">Date</span>
-                        <span className="font-semibold text-neutral-900">{selectedDate}</span>
-                      </div>
-                      <div>
-                        <span className="text-neutral-400 block text-[10px]">Time & Duration</span>
-                        <span className="font-semibold text-neutral-900">
-                          {activeOption.startTime} ({activeOption.duration})
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-neutral-400 block text-[10px]">Travelers</span>
-                        <span className="font-semibold text-neutral-900">
-                          {totalTravelers} {totalTravelers === 1 ? "Guest" : "Guests"} ({adults} Ad
-                          {children > 0 && `, ${children} Ch`})
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
+        <form onSubmit={handleSubmitBooking} className="mt-6 space-y-6">
+          <div id="booking-form-fields" className="space-y-6 scroll-mt-24">
                   {/* SECTION 1: Lead Guest Contact Information */}
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2 pb-1 border-b border-neutral-200">
@@ -739,7 +608,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                       {/* Phone */}
                       <div>
                         <label className="font-semibold text-neutral-700 block mb-1">
-                          Mobile / WhatsApp Number <span className="text-red-500">*</span>
+                          Phone Number (WhatsApp preferred) <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="tel"
@@ -768,7 +637,122 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                           </p>
                         )}
                       </div>
+
+                      {/* Nationality */}
+                      <div>
+                        <label className="font-semibold text-neutral-700 block mb-1">
+                          Nationality <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          autoComplete="country-name"
+                          value={nationality}
+                          onChange={(e) => {
+                            setNationality(e.target.value);
+                            if (errors.nationality) {
+                              setErrors((prev) => ({ ...prev, nationality: "" }));
+                            }
+                          }}
+                          placeholder="e.g. Rwandan"
+                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                            errors.nationality
+                              ? "border-red-400 bg-red-50/30 focus:border-red-500"
+                              : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                          }`}
+                        />
+                        {errors.nationality && (
+                          <p className="text-[11px] text-red-600 mt-1">{errors.nationality}</p>
+                        )}
+                      </div>
+
+                      {/* Pickup Location */}
+                      <div>
+                        <label className="font-semibold text-neutral-700 block mb-1">
+                          Pickup Location <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          autoComplete="street-address"
+                          value={pickupLocation}
+                          onChange={(e) => {
+                            setPickupLocation(e.target.value);
+                            if (errors.pickupLocation) {
+                              setErrors((prev) => ({ ...prev, pickupLocation: "" }));
+                            }
+                          }}
+                          placeholder="Hotel, accommodation, or Camp & Explorer"
+                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                            errors.pickupLocation
+                              ? "border-red-400 bg-red-50/30 focus:border-red-500"
+                              : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                          }`}
+                        />
+                        {errors.pickupLocation && (
+                          <p className="text-[11px] text-red-600 mt-1">{errors.pickupLocation}</p>
+                        )}
+                      </div>
+
+                      {/* Preferred Language */}
+                      <div className={preferredLanguage === "Other" ? "sm:col-span-2" : ""}>
+                        <label className="font-semibold text-neutral-700 block mb-1">
+                          Preferred Language <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          value={preferredLanguage}
+                          onChange={(e) => {
+                            setPreferredLanguage(e.target.value);
+                            if (e.target.value !== "Other") setPreferredLanguageOther("");
+                            setErrors((prev) => ({
+                              ...prev,
+                              preferredLanguage: "",
+                              preferredLanguageOther: "",
+                            }));
+                          }}
+                          className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
+                            errors.preferredLanguage
+                              ? "border-red-400 bg-red-50/30 focus:border-red-500"
+                              : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                          }`}
+                        >
+                          <option value="">Choose a language</option>
+                          <option value="English">English</option>
+                          <option value="Spanish">Spanish</option>
+                          <option value="French">French</option>
+                          <option value="Other">Other</option>
+                        </select>
+                        {errors.preferredLanguage && (
+                          <p className="text-[11px] text-red-600 mt-1">{errors.preferredLanguage}</p>
+                        )}
+                      </div>
+
+                      {preferredLanguage === "Other" && (
+                        <div className="sm:col-span-2">
+                          <label className="font-semibold text-neutral-700 block mb-1">
+                            Specify your preferred language <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={preferredLanguageOther}
+                            onChange={(e) => {
+                              setPreferredLanguageOther(e.target.value);
+                              if (errors.preferredLanguageOther) {
+                                setErrors((prev) => ({ ...prev, preferredLanguageOther: "" }));
+                              }
+                            }}
+                            placeholder="Enter your preferred language"
+                            className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                              errors.preferredLanguageOther
+                                ? "border-red-400 bg-red-50/30 focus:border-red-500"
+                                : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                            }`}
+                          />
+                          {errors.preferredLanguageOther && (
+                            <p className="text-[11px] text-red-600 mt-1">{errors.preferredLanguageOther}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
+
                   </div>
 
                   {/* SECTION 2: Special Requirements & Additional Information (Optional) */}
@@ -793,6 +777,8 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                         onClick={() => setIsSpecialReqExpanded(!isSpecialReqExpanded)}
                         className="text-neutral-500 hover:text-neutral-800 p-1 rounded-lg hover:bg-neutral-100 transition-colors"
                         aria-label="Toggle special requirements section"
+                        aria-expanded={isSpecialReqExpanded}
+                        aria-controls="optional-booking-info"
                       >
                         {isSpecialReqExpanded ? (
                           <ChevronUp className="w-4 h-4" />
@@ -803,12 +789,65 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                     </div>
 
                     <p className="text-xs text-neutral-600 leading-relaxed">
-                      We want your day to be effortless. Please tell us about any dietary needs, mobility preferences,
-                      or special items you are bringing so our operations team can prepare beforehand.
+                      Share any emergency contact details, dietary needs, mobility preferences, or preparation notes
+                      that would help our team support your visit.
                     </p>
 
                     {isSpecialReqExpanded && (
-                      <div className="space-y-5 pt-3 border-t border-brand-primary/10 text-xs">
+                      <div id="optional-booking-info" className="space-y-5 pt-3 border-t border-brand-primary/10 text-xs">
+                        <div className="space-y-3">
+                          <div>
+                            <h5 className="font-bold text-neutral-800">Emergency Contact</h5>
+                            <p className="text-[11px] text-neutral-500">Optional</p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="font-semibold text-neutral-700 block mb-1">Contact Name</label>
+                              <input
+                                type="text"
+                                value={emergencyContactName}
+                                onChange={(e) => {
+                                  setEmergencyContactName(e.target.value);
+                                  if (errors.emergencyContactName) {
+                                    setErrors((prev) => ({ ...prev, emergencyContactName: "" }));
+                                  }
+                                }}
+                                placeholder="Emergency contact full name"
+                                className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
+                                  errors.emergencyContactName
+                                    ? "border-red-400 focus:border-red-500"
+                                    : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                                }`}
+                              />
+                              {errors.emergencyContactName && (
+                                <p className="text-[11px] text-red-600 mt-1">{errors.emergencyContactName}</p>
+                              )}
+                            </div>
+                            <div>
+                              <label className="font-semibold text-neutral-700 block mb-1">Contact Phone</label>
+                              <input
+                                type="tel"
+                                value={emergencyContactPhone}
+                                onChange={(e) => {
+                                  setEmergencyContactPhone(e.target.value);
+                                  if (errors.emergencyContactPhone) {
+                                    setErrors((prev) => ({ ...prev, emergencyContactPhone: "" }));
+                                  }
+                                }}
+                                placeholder="Emergency contact phone number"
+                                className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
+                                  errors.emergencyContactPhone
+                                    ? "border-red-400 focus:border-red-500"
+                                    : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+                                }`}
+                              />
+                              {errors.emergencyContactPhone && (
+                                <p className="text-[11px] text-red-600 mt-1">{errors.emergencyContactPhone}</p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
                         {/* 1. Dietary Restrictions & Allergies */}
                         <div className="space-y-2">
                           <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
@@ -973,7 +1012,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                         <div className="space-y-2 pt-2 border-t border-neutral-200/70">
                           <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
                             <MessageSquare className="w-3.5 h-3.5 text-brand-primary" />
-                            <span>Other Relevant Information or Requests</span>
+                            <span>Special Requests or Additional Notes</span>
                           </label>
                           <textarea
                             rows={2}
@@ -996,30 +1035,20 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                   </div>
                 </div>
 
-                {/* Sticky Form Action Footer */}
-                <div className="sticky bottom-0 z-20 bg-white border-t border-neutral-200 px-5 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between sm:justify-end gap-3 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="px-4 py-2.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition-colors flex items-center space-x-1.5"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Cancel</span>
-                  </button>
+                <div className="border-t border-neutral-200 pt-4">
                   <button
                     type="submit"
-                    className="px-5 sm:px-6 py-2.5 sm:py-3 bg-brand-primary hover:bg-brand-hover text-white text-xs font-extrabold rounded-xl shadow-md transition-all flex items-center space-x-2 active:scale-95"
+                    className="inline-flex w-full items-center justify-center space-x-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-brand-hover active:scale-[0.99]"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm & Hold Reservation</span>
+                    <span>Reserve Now & Pay Later</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
-              </form>
-            ) : (
-              /* CONFIRMATION / TEAM REVIEW STATE */
-              <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 overscroll-contain animate-fadeIn">
+        </form>
+        </>
+      ) : (
+        <div className="space-y-5 animate-fadeIn">
                   <div className="text-center space-y-2 py-2">
                     <div className="w-14 h-14 rounded-full bg-brand-light text-brand-primary flex items-center justify-center mx-auto shadow-sm">
                       <CheckCircle2 className="w-9 h-9" />
@@ -1065,7 +1094,6 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                       <div>
                         <span className="text-[10px] text-neutral-400 block">Experience</span>
                         <span className="font-bold text-neutral-900">{lastBooking?.tourTitle}</span>
-                        <span className="block text-neutral-500 text-[11px]">{lastBooking?.packageTitle}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-neutral-400 block">Date & Time</span>
@@ -1082,6 +1110,18 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                         <span className="block text-neutral-500 text-[11px]">
                           {lastBooking?.leadTraveler.email} • {lastBooking?.leadTraveler.phone}
                         </span>
+                        <span className="block text-neutral-500 text-[11px]">
+                          Nationality: {lastBooking?.nationality}
+                        </span>
+                        <span className="block text-neutral-500 text-[11px]">
+                          Language: {lastBooking?.preferredLanguage === "Other"
+                            ? lastBooking.preferredLanguageOther
+                            : lastBooking?.preferredLanguage}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-neutral-400 block">Pickup Location</span>
+                        <span className="font-bold text-neutral-900">{lastBooking?.pickupLocation}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-neutral-400 block">Payment Status</span>
@@ -1092,6 +1132,15 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                           Pay $0.00 today (Reserve Now & Pay Later)
                         </span>
                       </div>
+                      {lastBooking?.emergencyContact && (
+                        <div>
+                          <span className="text-[10px] text-neutral-400 block">Emergency Contact</span>
+                          <span className="font-bold text-neutral-900">{lastBooking.emergencyContact.name}</span>
+                          <span className="block text-neutral-500 text-[11px]">
+                            {lastBooking.emergencyContact.phone}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Captured Special Requirements Summary for Review */}
@@ -1155,10 +1204,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                       <li>Check your email inbox ({lastBooking?.leadTraveler.email}) for your digital voucher.</li>
                     </ul>
                   </div>
-                </div>
-
-                {/* Sticky Confirmed Action Footer */}
-                <div className="sticky bottom-0 z-20 bg-white border-t border-neutral-200 px-5 sm:px-6 py-3 sm:py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] flex-shrink-0">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-neutral-200 pt-4">
                   <button
                     type="button"
                     onClick={() => window.print()}
@@ -1168,19 +1214,14 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                     <span>Print Summary</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
+                  <Link
+                    href={returnHref}
+                    className="inline-flex w-full items-center justify-center px-6 py-2.5 bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold rounded-xl transition-colors shadow-sm sm:w-auto"
                   >
                     Done & Return to Tour
-                  </button>
+                  </Link>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );

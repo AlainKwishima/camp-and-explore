@@ -56,7 +56,7 @@ export const tourService = {
       duration: basic.duration,
       price: basic.price,
       featuredImage: basic.featuredImage,
-      images: [basic.featuredImage, ...mountJaliTourData.images.slice(1)],
+      images: basic.images,
       categories: basic.categories,
       highlights: basic.highlights,
       packageOptions: [

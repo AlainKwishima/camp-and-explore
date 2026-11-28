@@ -115,6 +115,14 @@ export interface CustomerBooking {
   totalTravelers: number;
   totalPrice: number;
   currency: string;
+  nationality?: string;
+  pickupLocation?: string;
+  preferredLanguage?: string;
+  preferredLanguageOther?: string;
+  emergencyContact?: {
+    name: string;
+    phone: string;
+  };
 
   // Lead customer contact
   leadTraveler: {

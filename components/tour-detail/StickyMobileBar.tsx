@@ -1,42 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
+import Link from "next/link";
 import { Calendar } from "lucide-react";
 
 interface StickyMobileBarProps {
   price: number;
+  slug: string;
 }
 
-export function StickyMobileBar({ price }: StickyMobileBarProps) {
-  const [hiddenByModal, setHiddenByModal] = useState(false);
-
-  useEffect(() => {
-    if (typeof document !== "undefined") {
-      setHiddenByModal(document.body.getAttribute("data-modal-open") === "true");
-    }
-
-    const handler = (e: Event) => {
-      const custom = e as CustomEvent<{ isOpen: boolean }>;
-      if (custom.detail !== undefined) {
-        setHiddenByModal(!!custom.detail.isOpen);
-      }
-    };
-
-    window.addEventListener("modal_visibility_change", handler);
-    return () => window.removeEventListener("modal_visibility_change", handler);
-  }, []);
-
-  const scrollToBooking = () => {
-    const el = document.getElementById("booking-section");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
-  if (hiddenByModal) {
-    return null;
-  }
-
+export function StickyMobileBar({ price, slug }: StickyMobileBarProps) {
   return (
     <div
       data-sticky-mobile-bar
@@ -50,14 +23,13 @@ export function StickyMobileBar({ price }: StickyMobileBarProps) {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={scrollToBooking}
+      <Link
+        href={`/booking/${slug}`}
         className="px-5 py-2.5 bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center space-x-1.5 active:scale-95"
       >
         <Calendar className="w-3.5 h-3.5" />
-        <span>Check Availability</span>
-      </button>
+        <span>Book Now</span>
+      </Link>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { TourDetail } from "@/types/tour";
-import { Star, MapPin, Share2, Heart, Award, Flame, Check } from "lucide-react";
+import { Star, Share2, Heart, Check, CalendarCheck } from "lucide-react";
 
 interface TourHeaderProps {
   tour: TourDetail;
@@ -49,26 +50,6 @@ export function TourHeader({ tour }: TourHeaderProps) {
 
   return (
     <div className="pt-2 pb-4">
-      {/* Badges & Location Bar */}
-      <div className="flex flex-wrap items-center gap-2 mb-2">
-        {tour.badges.includes("Badge of Excellence") && (
-          <span className="inline-flex items-center space-x-1.5 bg-brand-light text-brand-dark px-2.5 py-1 rounded-md text-xs font-bold border border-brand-primary/20">
-            <Award className="w-3.5 h-3.5 text-brand-primary flex-shrink-0" />
-            <span>Badge of Excellence</span>
-          </span>
-        )}
-        {tour.badges.includes("Likely to Sell Out") && (
-          <span className="inline-flex items-center space-x-1.5 bg-brand-accent text-white px-2.5 py-1 rounded-md text-xs font-bold shadow-sm">
-            <Flame className="w-3.5 h-3.5 fill-current flex-shrink-0" />
-            <span>Likely to Sell Out</span>
-          </span>
-        )}
-        <span className="inline-flex items-center text-xs font-medium text-neutral-500 py-0.5">
-          <MapPin className="w-3.5 h-3.5 mr-1 text-neutral-400 flex-shrink-0" />
-          <span>{tour.location}</span>
-        </span>
-      </div>
-
       {/* Main H1 Title */}
       <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-[32px] font-extrabold text-neutral-900 tracking-tight leading-snug sm:leading-tight mb-3">
         {tour.title}
@@ -94,12 +75,17 @@ export function TourHeader({ tour }: TourHeaderProps) {
           >
             {tour.reviewCount.toLocaleString()} Reviews
           </a>
-          <span className="text-neutral-300">•</span>
-          <span className="text-neutral-600 font-medium">{tour.duration}</span>
         </div>
 
         {/* Share & Wishlist Action Buttons */}
         <div className="flex items-center space-x-2">
+          <Link
+            href={`/booking/${tour.slug}`}
+            className="hidden lg:inline-flex items-center space-x-1.5 px-4 py-2 bg-brand-primary hover:bg-brand-hover rounded-xl text-xs font-bold text-white shadow-sm transition-colors"
+          >
+            <CalendarCheck className="w-3.5 h-3.5" />
+            <span>Book Now</span>
+          </Link>
           <button
             type="button"
             onClick={handleShare}

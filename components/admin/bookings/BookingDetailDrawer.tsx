@@ -287,6 +287,44 @@ export function BookingDetailDrawer({
                 </div>
               </div>
             )}
+
+            {(activeBooking.nationality || activeBooking.preferredLanguage || activeBooking.pickupLocation || activeBooking.emergencyContact) && (
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs">
+                {activeBooking.nationality && (
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Nationality</span>
+                    <span className="font-medium text-neutral-800">{activeBooking.nationality}</span>
+                  </div>
+                )}
+                {activeBooking.preferredLanguage && (
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Preferred Language</span>
+                    <span className="font-medium text-neutral-800">
+                      {activeBooking.preferredLanguage === "Other"
+                        ? activeBooking.preferredLanguageOther || "Other"
+                        : activeBooking.preferredLanguage}
+                    </span>
+                  </div>
+                )}
+                {activeBooking.pickupLocation && (
+                  <div className="sm:col-span-2">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Pickup Location</span>
+                    <span className="font-medium text-neutral-800">{activeBooking.pickupLocation}</span>
+                  </div>
+                )}
+                {activeBooking.emergencyContact && (
+                  <div className="sm:col-span-2">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Emergency Contact</span>
+                    <a
+                      href={`tel:${activeBooking.emergencyContact.phone}`}
+                      className="font-medium text-neutral-800 hover:text-brand-primary"
+                    >
+                      {activeBooking.emergencyContact.name} · {activeBooking.emergencyContact.phone}
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Experience & Schedule Card */}
