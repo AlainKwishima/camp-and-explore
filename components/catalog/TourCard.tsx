@@ -28,6 +28,7 @@ export function TourCard({ tour }: TourCardProps) {
 
         <CardContent className="absolute inset-x-0 bottom-0 p-5 pr-16">
           <p className="text-lg font-semibold text-white">{tour.title}</p>
+          <p className="text-sm text-white/60 line-clamp-2 mt-1">{tour.description}</p>
         </CardContent>
       </Card>
     </Link>
