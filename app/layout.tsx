@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const aeonik = localFont({
@@ -28,6 +29,13 @@ const aeonik = localFont({
   variable: "--font-aeonik",
   display: "swap",
   fallback: ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-plus-jakarta-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -73,7 +81,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={aeonik.variable}>
-      <body className="antialiased font-sans text-neutral-900 bg-white selection:bg-brand-light selection:text-brand-dark min-h-screen">
+      <body className={`${plusJakartaSans.variable} antialiased font-sans text-neutral-900 bg-white selection:bg-brand-light selection:text-brand-dark min-h-screen`}>
         {children}
       </body>
     </html>

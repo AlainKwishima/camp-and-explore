@@ -125,10 +125,6 @@ export function Footer() {
           <p>© 2026 Camp & Explore Kigali. All rights reserved. Jali–Gasabo, Kigali, Rwanda.</p>
           <div className="flex items-center space-x-4">
             <p>Culture & Nature Experience Platform • Built with Next.js & React</p>
-            <span className="text-neutral-700">•</span>
-            <Link href="/admin" className="text-neutral-400 hover:text-white transition-colors font-semibold underline decoration-neutral-700 hover:decoration-white">
-              Staff Admin Portal
-            </Link>
           </div>
         </div>
       </div>
