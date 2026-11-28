@@ -11,11 +11,9 @@ export const mountJaliTourData: TourDetail = {
   price: 25.00,
   originalPrice: 35.00,
   currency: "USD",
-  featuredImage: "/images/tours/instagram/hiking/hike-mount-jali-02.jpg",
+  featuredImage: "/images/tours/mount-jali-hiking.jpg",
   images: [
     "/images/tours/instagram/hiking/hiking-tip-01.jpg",
-    "/images/tours/instagram/hiking/hike-mount-jali-01.jpg",
-    "/images/tours/instagram/hiking/hike-mount-jali-02.jpg",
     "/images/tours/mount-jali-hiking.jpg",
     "/images/tours/mount-jali-summit.jpg",
   ],
