@@ -16,7 +16,7 @@ export function TourCard({ tour }: TourCardProps) {
         <img
           src={tour.featuredImage}
           alt={tour.title}
-          className="absolute inset-0 h-full w-full object-cover grayscale transition-all duration-300 ease-out group-hover:scale-[1.06] group-hover:grayscale-0"
+          className="absolute inset-0 h-full w-full object-cover transition-all duration-300 ease-out group-hover:scale-[1.06]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
         <CardContent className="absolute inset-x-0 bottom-0 p-5">
