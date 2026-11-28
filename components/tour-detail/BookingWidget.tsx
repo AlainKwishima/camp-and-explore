@@ -107,12 +107,22 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
   // Hook to completely disable background page scrolling when modal is active
   useLockBodyScroll(isModalOpen);
 
+  // Sync modal state with sticky bar visibility
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("modal_visibility_change", { detail: { isOpen: isModalOpen } })
+      );
+      document.body.setAttribute("data-modal-open", isModalOpen ? "true" : "false");
+    }
+  }, [isModalOpen]);
+
   // Close modal on Escape key press
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isModalOpen) return;
       if (e.key === "Escape") {
-        setIsModalOpen(false);
+        closeModal();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -152,6 +162,19 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
         : list;
       setList([...filtered, item]);
     }
+  };
+
+  const dispatchModalEvent = (isOpen: boolean) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("modal_visibility_change", { detail: { isOpen } })
+      );
+      document.body.setAttribute("data-modal-open", isOpen ? "true" : "false");
+    }
+  };
+
+  const closeModal = () => {
+    closeModal();
   };
 
   const handleOpenBookingModal = () => {
@@ -255,7 +278,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
           <div>
             <span className="text-xs text-neutral-500 block leading-tight font-medium">From</span>
             <div className="flex items-baseline space-x-1.5">
-              <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight font-display">
+              <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight font-sans tabular-nums">
                 ${activeOption.price.toFixed(2)}
               </span>
               <span className="text-xs text-neutral-500 font-medium">per adult</span>
@@ -525,7 +548,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
 
         <div className="pt-2 border-t border-neutral-200 flex items-baseline justify-between font-bold text-neutral-900">
           <span className="text-sm">Total Price</span>
-          <span className="text-xl text-brand-dark font-extrabold font-display">
+          <span className="text-xl text-brand-dark font-extrabold font-sans tabular-nums">
             ${totalPrice.toFixed(2)}
           </span>
         </div>
@@ -563,7 +586,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
           onClick={(e) => {
             // Close when clicking directly on the backdrop outside the modal dialog box
             if (e.target === e.currentTarget) {
-              setIsModalOpen(false);
+              closeModal();
             }
           }}
           className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm overflow-y-auto overscroll-contain p-2.5 sm:p-5 flex items-center justify-center animate-fadeIn"
@@ -576,7 +599,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
             <div className="px-5 sm:px-6 py-4 border-b border-neutral-200 bg-white flex items-center justify-between sticky top-0 z-20 flex-shrink-0">
               <div className="min-w-0 pr-4">
                 <div className="flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-brand-primary animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-brand-primary" />
                   <h3 id="booking-modal-title" className="text-base sm:text-lg font-extrabold text-neutral-900 truncate">
                     {modalStep === "form" ? "Complete Your Reservation" : "Reservation Confirmed"}
                   </h3>
@@ -590,7 +613,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
 
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeModal}
                 className="w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-neutral-900 flex items-center justify-center transition-colors flex-shrink-0"
                 aria-label="Close booking modal"
               >
@@ -615,7 +638,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                       </div>
                       <div className="text-right flex-shrink-0">
                         <span className="text-[11px] text-neutral-500 block">Total Due</span>
-                        <span className="text-lg font-extrabold text-brand-dark font-display">
+                        <span className="text-lg font-extrabold text-brand-dark font-sans tabular-nums">
                           ${totalPrice.toFixed(2)}
                         </span>
                       </div>
@@ -977,10 +1000,11 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                 <div className="sticky bottom-0 z-20 bg-white border-t border-neutral-200 px-5 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between sm:justify-end gap-3 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] flex-shrink-0">
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition-colors"
+                    onClick={closeModal}
+                    className="px-4 py-2.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition-colors flex items-center space-x-1.5"
                   >
-                    Cancel
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel</span>
                   </button>
                   <button
                     type="submit"
@@ -1000,7 +1024,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                     <div className="w-14 h-14 rounded-full bg-brand-light text-brand-primary flex items-center justify-center mx-auto shadow-sm">
                       <CheckCircle2 className="w-9 h-9" />
                     </div>
-                    <h3 className="text-xl font-extrabold text-neutral-900 font-display">
+                    <h3 className="text-xl font-extrabold text-neutral-900 font-sans">
                       Reservation Held Successfully!
                     </h3>
                     <p className="text-xs text-neutral-500 max-w-md mx-auto">
@@ -1061,7 +1085,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
                       </div>
                       <div>
                         <span className="text-[10px] text-neutral-400 block">Payment Status</span>
-                        <span className="font-bold text-neutral-900 font-display text-sm">
+                        <span className="font-bold text-neutral-900 font-sans tabular-nums text-sm">
                           ${lastBooking?.totalPrice.toFixed(2)} USD
                         </span>
                         <span className="block text-brand-dark font-medium text-[11px]">
@@ -1146,7 +1170,7 @@ export function BookingWidget({ packageOptions, basePrice, tourTitle }: BookingW
 
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={closeModal}
                     className="w-full sm:w-auto px-6 py-2.5 bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
                   >
                     Done & Return to Tour

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { mountJaliTourData } from "@/data/mountJaliTour";
 import { toursList } from "@/data/tours";
-import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { TourHeader } from "@/components/tour-detail/TourHeader";
 import { PhotoGallery } from "@/components/tour-detail/PhotoGallery";
 import { TourNavigationTabs } from "@/components/tour-detail/TourNavigationTabs";
@@ -29,7 +28,7 @@ export async function generateMetadata({ params }: TourPageProps): Promise<Metad
 
   if (slug === "mount-jali-hiking") {
     return {
-      title: `${mountJaliTourData.title} | Camp & Explorer`,
+      title: `${mountJaliTourData.title} | Camp & Explore Kigali`,
       description: mountJaliTourData.description,
       openGraph: {
         title: mountJaliTourData.title,
@@ -42,7 +41,7 @@ export async function generateMetadata({ params }: TourPageProps): Promise<Metad
   const basicTour = toursList.find((t) => t.slug === slug);
   if (basicTour) {
     return {
-      title: `${basicTour.title} | Camp & Explorer`,
+      title: `${basicTour.title} | Camp & Explore Kigali`,
       description: basicTour.description,
       openGraph: {
         title: basicTour.title,
@@ -53,7 +52,7 @@ export async function generateMetadata({ params }: TourPageProps): Promise<Metad
   }
 
   return {
-    title: "Experience Not Found | Camp & Explorer",
+    title: "Experience Not Found | Camp & Explore Kigali",
   };
 }
 
@@ -90,11 +89,11 @@ export default async function TourDetailPage({ params }: TourPageProps) {
           duration: basic.duration,
           startTime: "09:00 AM",
           price: basic.price,
-          description: `Full guided ${basic.title} with experienced Camp & Explorer local hosts and materials included.`,
+          description: `Full guided ${basic.title} with experienced Camp & Explore Kigali local hosts and materials included.`,
           features: [
             "All equipment & workshop materials included",
             "Expert local guide & cultural storytelling",
-            "Snacks and refreshments at Camp & Explorer",
+            "Snacks and refreshments at Camp & Explore Kigali",
             "Free cancellation up to 24h before",
           ],
         },
@@ -116,22 +115,9 @@ export default async function TourDetailPage({ params }: TourPageProps) {
     };
   }
 
-  const primaryCategory = tour.categories[0] || "Experiences";
-
   return (
     <div className="min-h-screen bg-white pb-28 lg:pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-        {/* Dynamic Breadcrumb Trail */}
-        <Breadcrumbs
-          items={[
-            { label: "Rwanda", href: "/" },
-            { label: "Kigali", href: "/" },
-            { label: "Mount Jali", href: "/" },
-            { label: primaryCategory, href: "/" },
-            { label: tour.title },
-          ]}
-        />
-
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         {/* Tour Header: Badges, Title, Ratings, Actions */}
         <TourHeader tour={tour} />
 

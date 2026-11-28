@@ -24,19 +24,19 @@ export const mountJaliTourData: TourDetail = {
   freeCancellation: true,
   pickupAvailable: true,
   description:
-    "Explore Mount Jali on a guided outdoor adventure featuring forest trails, fresh air, and scenic viewpoints overlooking Kigali. Reach the summit ridge for breathtaking 360-degree panoramas, followed by post-hike refreshments at Camp & Explorer.",
+    "Explore Mount Jali on a guided outdoor adventure featuring forest trails, fresh air, and scenic viewpoints overlooking Kigali. Reach the summit ridge for breathtaking 360-degree panoramas, followed by post-hike refreshments at Camp & Explore Kigali.",
   highlights: [
     "Reach the top of Mount Jali for spectacular panoramic views of Kigali city",
     "Guided walking through pine and eucalyptus forest trails",
     "Choice of 1–2h nature walk, 3h scenic hike, or full adventure trek",
-    "Post-hike relaxation at Camp & Explorer with complimentary snacks and soft drinks",
+    "Post-hike relaxation at Camp & Explore Kigali with complimentary snacks and soft drinks",
     "Friendly local guide providing insights into Kigali's landscapes and community",
   ],
   overview:
     "Mount Jali stands as one of the most prominent natural landmarks guarding the northern skyline of Kigali. This guided outdoor hike takes you away from urban streets and onto peaceful mountain trails lined with forest groves, village ridge paths, and breathtaking viewpoints. Depending on visibility and your chosen route, you will see sweeping vistas of Kigali city, Nyabugogo valley, and Rwanda's famous rolling green hills. Whether you prefer a gentle 1–2-hour nature walk or an invigorating 3-hour summit hike, our experienced local guides ensure a safe, memorable, and inspiring experience for all fitness levels.",
   whyChooseThis: [
     "Unmatched panoramic vistas across Kigali from one of its highest peaks",
-    "Snacks and soft drinks included at Camp & Explorer after your hike",
+    "Snacks and soft drinks included at Camp & Explore Kigali after your hike",
     "Flexible departure times throughout morning and afternoon",
     "All safety gear, trekking poles, and trail briefings included",
     "Directly supports local trail maintenance and community guides in Jali sector",
@@ -45,9 +45,9 @@ export const mountJaliTourData: TourDetail = {
     "Professional certified local mountain guide",
     "Trekking poles / walking sticks",
     "Bottled mineral water for the trail",
-    "Post-hike snacks and chilled soft drinks or spiced African tea at Camp & Explorer",
+    "Post-hike snacks and chilled soft drinks or spiced African tea at Camp & Explore Kigali",
     "All trail and environmental conservation access fees",
-    "Free secure parking and luggage storage at Camp & Explorer base",
+    "Free secure parking and luggage storage at Camp & Explore Kigali base",
   ],
   exclusions: [
     "Hotel transportation outside Kigali city center (available upon advance request)",
@@ -56,19 +56,19 @@ export const mountJaliTourData: TourDetail = {
     "Personal travel or medical insurance",
   ],
   departureDetails: {
-    meetingPoint: "Camp & Explorer Base Pavilion",
+    meetingPoint: "Camp & Explore Kigali Base Pavilion",
     meetingAddress: "Mount Jali Road, Jali Sector, Gasabo District, Kigali, Rwanda",
     pickupNotes:
       "Located just 15 minutes north of Nyabugogo / Kigali city center. Easy access by car, taxi, or moto. If you require private round-trip hotel pickup, please message us via WhatsApp (+250 788 621 474) after booking.",
-    returnDetails: "Returns to the original departure point at Camp & Explorer Base.",
+    returnDetails: "Returns to the original departure point at Camp & Explore Kigali Base.",
   },
   itinerary: [
     {
       stopNumber: 1,
-      title: "Camp & Explorer Welcome & Trailhead Briefing",
+      title: "Camp & Explore Kigali Welcome & Trailhead Briefing",
       duration: "15 minutes",
       description:
-        "Meet your lead guide at the Camp & Explorer welcome pavilion. Receive lightweight walking poles, trail maps, safety instructions, and a briefing on the day's route and terrain.",
+        "Meet your lead guide at the Camp & Explore Kigali welcome pavilion. Receive lightweight walking poles, trail maps, safety instructions, and a briefing on the day's route and terrain.",
       admissionIncluded: true,
     },
     {
@@ -97,10 +97,10 @@ export const mountJaliTourData: TourDetail = {
     },
     {
       stopNumber: 5,
-      title: "Descent & Refreshment Lounge at Camp & Explorer",
+      title: "Descent & Refreshment Lounge at Camp & Explore Kigali",
       duration: "30 minutes",
       description:
-        "Follow a gentle descent path through upper village farmsteads back to Camp & Explorer. Unwind in the shaded garden lounge with complimentary chilled soft drinks, fresh tropical fruits, and artisanal Rwandan snacks.",
+        "Follow a gentle descent path through upper village farmsteads back to Camp & Explore Kigali. Unwind in the shaded garden lounge with complimentary chilled soft drinks, fresh tropical fruits, and artisanal Rwandan snacks.",
       admissionIncluded: true,
     },
   ],
@@ -117,7 +117,7 @@ export const mountJaliTourData: TourDetail = {
         "Gentle, comfortable elevation gain",
         "Scenic midpoint viewpoint of Kigali",
         "Trekking poles & bottled water",
-        "Post-walk refreshments at Camp & Explorer",
+        "Post-walk refreshments at Camp & Explore Kigali",
       ],
     },
     {
@@ -147,7 +147,7 @@ export const mountJaliTourData: TourDetail = {
         "Full mountain ridge traverse",
         "Challenging terrain and steep summit climbs",
         "Energy trail pack and hydration support",
-        "Full post-hike meal tasting platter at Camp & Explorer",
+        "Full post-hike meal tasting platter at Camp & Explore Kigali",
       ],
     },
   ],
@@ -160,7 +160,7 @@ export const mountJaliTourData: TourDetail = {
       date: "November 2026",
       title: "The best view of Kigali you will ever find!",
       content:
-        "Hiking Mount Jali with Camp & Explorer was easily the highlight of my trip to Rwanda! The guide Jean-Luc was incredibly knowledgeable and paced the walk perfectly. The views from the summit ridge looking over Kigali and the endless green hills are unforgettable. The cold drinks and passion fruit at the end hit the spot!",
+        "Hiking Mount Jali with Camp & Explore Kigali was easily the highlight of my trip to Rwanda! The guide Jean-Luc was incredibly knowledgeable and paced the walk perfectly. The views from the summit ridge looking over Kigali and the endless green hills are unforgettable. The cold drinks and passion fruit at the end hit the spot!",
       travelerType: "Solo",
       verified: true,
     },
@@ -172,7 +172,7 @@ export const mountJaliTourData: TourDetail = {
       date: "October 2026",
       title: "Wonderful nature escape just minutes from downtown",
       content:
-        "We did the 3-hour morning hike and it was brilliant. Fresh air, eucalyptus scent, very peaceful trails, and safe for everyone. The staff at Camp & Explorer made us feel so welcome. We also loved seeing the traditional craft setup and will definitely return for the camping experience!",
+        "We did the 3-hour morning hike and it was brilliant. Fresh air, eucalyptus scent, very peaceful trails, and safe for everyone. The staff at Camp & Explore Kigali made us feel so welcome. We also loved seeing the traditional craft setup and will definitely return for the camping experience!",
       travelerType: "Couples",
       verified: true,
     },
@@ -204,9 +204,9 @@ export const mountJaliTourData: TourDetail = {
     },
     {
       id: "faq-3",
-      question: "How do I get to Camp & Explorer at Mount Jali from central Kigali?",
+      question: "How do I get to Camp & Explore Kigali at Mount Jali from central Kigali?",
       answer:
-        "Camp & Explorer is located in Jali Sector, Gasabo District, approximately 15 minutes north of Nyabugogo / Kigali city center. The access road is accessible by private car, ride-hailing services, or taxi. If you prefer round-trip hotel transfer, you can request it through our booking form or WhatsApp (+250 788 621 474).",
+        "Camp & Explore Kigali is located in Jali Sector, Gasabo District, approximately 15 minutes north of Nyabugogo / Kigali city center. The access road is accessible by private car, ride-hailing services, or taxi. If you prefer round-trip hotel transfer, you can request it through our booking form or WhatsApp (+250 788 621 474).",
     },
     {
       id: "faq-4",
@@ -218,7 +218,7 @@ export const mountJaliTourData: TourDetail = {
   additionalInfo: [
     "Confirmation is provisionally held immediately upon booking; no payment is charged today.",
     "Children aged 4 to 17 enjoy a 25% discount and must be accompanied by an adult.",
-    "Restrooms, secure bag storage, and shaded rest lounges are available at the Camp & Explorer base.",
+    "Restrooms, secure bag storage, and shaded rest lounges are available at the Camp & Explore Kigali base.",
     "Tours operate rain or shine; lightweight poncho/rain jackets are provided in case of sudden showers.",
   ],
   cancellationPolicy:

@@ -21,20 +21,10 @@ export function TourGrid({
   onResetFilters,
 }: TourGridProps) {
   return (
-    <div className="flex-1 min-w-0">
-      {/* Top Controls Bar: Count and Sort Dropdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-neutral-200 gap-3">
-        <div>
-          <span className="text-xs sm:text-sm font-bold text-neutral-900 block sm:inline">
-            Showing {tours.length} of {totalCount} experiences at Mount Jali, Kigali
-          </span>
-          <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5">
-            Prices include all equipment and safety briefing. Free cancellation available on all activities.
-          </p>
-        </div>
-
-        {/* Sort Select */}
-        <div className="flex items-center space-x-2 self-start sm:self-auto flex-shrink-0">
+    <div className="w-full min-w-0">
+      {/* Top Controls Bar: Sort Dropdown */}
+      <div className="flex items-center justify-end pb-4 mb-6 border-b border-neutral-100">
+        <div className="flex items-center space-x-2">
           <ArrowUpDown className="w-3.5 h-3.5 text-neutral-400" />
           <label htmlFor="sort-tours" className="text-xs font-medium text-neutral-600 whitespace-nowrap">
             Sort by:
@@ -59,7 +49,7 @@ export function TourGrid({
 
       {/* Grid or Empty State */}
       {tours.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
           {tours.map((tour) => (
             <TourCard key={tour.id} tour={tour} />
           ))}
@@ -70,17 +60,17 @@ export function TourGrid({
             ?
           </div>
           <h3 className="text-sm sm:text-base font-bold text-neutral-900 mb-1">
-            No tours matched your filters
+            No experiences found matching your search
           </h3>
           <p className="text-xs text-neutral-500 max-w-sm mx-auto mb-4 leading-relaxed">
-            Try broadening your price range, searching for a different keyword, or resetting your filters.
+            Try searching for a different keyword or explore all experiences at Mount Jali.
           </p>
           <button
             type="button"
             onClick={onResetFilters}
             className="px-4 py-2 bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold rounded-lg transition-colors shadow-sm active:scale-95"
           >
-            Reset All Filters
+            View All Experiences
           </button>
         </div>
       )}

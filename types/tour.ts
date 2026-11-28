@@ -126,7 +126,7 @@ export interface CustomerBooking {
   // Special requirements captured for team review
   specialRequirements: SpecialRequirements;
 
-  status: "confirmed" | "provisionally_held";
+  status: "confirmed" | "provisionally_held" | "completed" | "cancelled";
   createdAt: string;
 }
 

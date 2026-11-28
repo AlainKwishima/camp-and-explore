@@ -46,7 +46,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 bg-white border-b border-neutral-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-3 sm:gap-6">
-          {/* Left: Camp & Explorer Logo */}
+          {/* Left: Camp & Explore Kigali Logo */}
           <Link
             href="/"
             className="flex items-center space-x-2.5 sm:space-x-3 group flex-shrink-0"
@@ -54,14 +54,14 @@ export function Navbar() {
             <div className="relative w-9 h-9 sm:w-10 sm:h-10 overflow-hidden rounded-lg border border-neutral-200/80 shadow-xs flex-shrink-0 bg-white">
               <Image
                 src="/images/logo.jpg"
-                alt="Camp & Explorer"
+                alt="Camp & Explore Kigali"
                 fill
                 priority
                 className="object-contain p-0.5"
               />
             </div>
             <span className="font-extrabold text-sm sm:text-lg tracking-tight text-neutral-900 group-hover:text-brand-primary transition-colors whitespace-nowrap">
-              Camp & Explorer
+              Camp & Explore Kigali
             </span>
           </Link>
 

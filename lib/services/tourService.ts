@@ -1,0 +1,137 @@
+import { Tour, TourDetail } from "@/types/tour";
+import { toursList } from "@/data/tours";
+import { mountJaliTourData } from "@/data/mountJaliTour";
+
+const STORAGE_KEY = "camp_explorer_tours";
+const DETAIL_KEY_PREFIX = "camp_explorer_tour_detail_";
+
+export const tourService = {
+  getAllTours(): Tour[] {
+    if (typeof window === "undefined") {
+      return toursList;
+    }
+
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toursList));
+        return toursList;
+      }
+      return JSON.parse(stored);
+    } catch {
+      return toursList;
+    }
+  },
+
+  getTourBySlug(slug: string): Tour | undefined {
+    return this.getAllTours().find((t) => t.slug === slug);
+  },
+
+  getTourById(id: string): Tour | undefined {
+    return this.getAllTours().find((t) => t.id === id);
+  },
+
+  getTourDetail(slug: string): TourDetail {
+    if (slug === "mount-jali-hiking") {
+      return mountJaliTourData;
+    }
+
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem(`${DETAIL_KEY_PREFIX}${slug}`);
+        if (stored) return JSON.parse(stored);
+      } catch {}
+    }
+
+    const basic = this.getTourBySlug(slug) || toursList[0];
+    return {
+      ...mountJaliTourData,
+      id: basic.id,
+      slug: basic.slug,
+      title: basic.title,
+      description: basic.description,
+      overview: basic.description,
+      rating: basic.rating,
+      reviewCount: basic.reviewCount,
+      duration: basic.duration,
+      price: basic.price,
+      featuredImage: basic.featuredImage,
+      images: [basic.featuredImage, ...mountJaliTourData.images.slice(1)],
+      categories: basic.categories,
+      highlights: basic.highlights,
+      packageOptions: [
+        {
+          id: `${basic.id}-opt-1`,
+          title: "Standard Guided Experience",
+          duration: basic.duration,
+          startTime: "09:00 AM",
+          price: basic.price,
+          description: `Full guided ${basic.title} with experienced Camp & Explore Kigali local hosts and materials included.`,
+          features: [
+            "All equipment & workshop materials included",
+            "Expert local guide & cultural storytelling",
+            "Snacks and refreshments at Camp & Explore Kigali",
+            "Free cancellation up to 24h before",
+          ],
+        },
+      ],
+    };
+  },
+
+  updateTour(id: string, updates: Partial<Tour>): Tour | null {
+    if (typeof window === "undefined") return null;
+
+    try {
+      const all = this.getAllTours();
+      const index = all.findIndex((t) => t.id === id);
+      if (index === -1) return null;
+
+      const updated = { ...all[index], ...updates };
+      all[index] = updated;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      window.dispatchEvent(new CustomEvent("admin_tours_updated", { detail: { id, updated } }));
+      return updated;
+    } catch (err) {
+      console.error("Error updating tour:", err);
+      return null;
+    }
+  },
+
+  saveTourDetail(slug: string, detail: TourDetail): boolean {
+    if (typeof window === "undefined") return false;
+
+    try {
+      localStorage.setItem(`${DETAIL_KEY_PREFIX}${slug}`, JSON.stringify(detail));
+      this.updateTour(detail.id, {
+        title: detail.title,
+        price: detail.price,
+        originalPrice: detail.originalPrice,
+        duration: detail.duration,
+        description: detail.description,
+        categories: detail.categories,
+        badges: detail.badges,
+        highlights: detail.highlights,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  createTour(tourData: Omit<Tour, "id">): Tour {
+    const newId = `tour-${Date.now()}`;
+    const newTour: Tour = {
+      ...tourData,
+      id: newId,
+    };
+
+    if (typeof window !== "undefined") {
+      const all = this.getAllTours();
+      all.unshift(newTour);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      window.dispatchEvent(new CustomEvent("admin_tours_updated"));
+    }
+
+    return newTour;
+  },
+};

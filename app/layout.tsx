@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 const aeonik = localFont({
   src: [
@@ -33,12 +31,12 @@ const aeonik = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.campandexplorer.com"),
-  title: "Camp & Explorer | Mount Jali Outdoor Adventures & Cultural Experiences in Kigali, Rwanda",
+  metadataBase: new URL("https://www.campandexplorekigali.com"),
+  title: "Camp & Explore Kigali | Mount Jali Outdoor Adventures & Cultural Experiences in Rwanda",
   description:
     "Discover authentic Rwandan cultural experiences, agro-tourism workshops, and guided Mount Jali outdoor adventures in Kigali, Rwanda. Book flexible tours with free cancellation.",
   keywords: [
-    "Camp & Explorer",
+    "Camp & Explore Kigali",
     "Mount Jali hiking",
     "Kigali tours",
     "Rwanda cultural experiences",
@@ -47,7 +45,7 @@ export const metadata: Metadata = {
     "traditional Rwandan cuisine",
     "banana beer brewing",
   ],
-  authors: [{ name: "Camp & Explorer" }],
+  authors: [{ name: "Camp & Explore Kigali" }],
   icons: {
     icon: [
       { url: "/images/logo.jpg" },
@@ -58,11 +56,11 @@ export const metadata: Metadata = {
     apple: "/images/logo.jpg",
   },
   openGraph: {
-    title: "Camp & Explorer | Culture & Nature in Kigali, Rwanda",
+    title: "Camp & Explore Kigali | Culture & Nature in Rwanda",
     description:
       "Guided mountain hikes, traditional cuisine, agro-tourism, and outdoor camping at Mount Jali, Kigali, Rwanda.",
-    url: "https://www.campandexplorer.com",
-    siteName: "Camp & Explorer",
+    url: "https://www.campandexplorekigali.com",
+    siteName: "Camp & Explore Kigali",
     locale: "en_US",
     type: "website",
   },
@@ -75,10 +73,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={aeonik.variable}>
-      <body className="antialiased font-sans text-neutral-900 bg-white selection:bg-brand-light selection:text-brand-dark">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body className="antialiased font-sans text-neutral-900 bg-white selection:bg-brand-light selection:text-brand-dark min-h-screen">
+        {children}
       </body>
     </html>
   );

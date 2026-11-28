@@ -190,7 +190,7 @@ export function FilterSidebar({
         <div className="space-y-2.5 pb-4 border-b border-neutral-200">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-700">Max Price</h3>
-            <span className="text-xs font-bold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded font-display">
+            <span className="text-xs font-bold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded font-sans tabular-nums">
               Up to ${filters.maxPrice}
             </span>
           </div>

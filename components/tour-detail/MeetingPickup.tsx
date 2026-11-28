@@ -15,17 +15,17 @@ interface MeetingPickupProps {
 
 export function MeetingPickup({ details, departureDetails }: MeetingPickupProps) {
   const d = details || departureDetails || {
-    meetingPoint: "Camp & Explorer Base Pavilion",
+    meetingPoint: "Camp & Explore Kigali Base Pavilion",
     meetingAddress: "Mount Jali Road, Jali Sector, Gasabo District, Kigali, Rwanda",
     pickupNotes: "Located 15 minutes north of Nyabugogo, central Kigali. Accessible by taxi, car, or moto. Private transfers arranged via WhatsApp (+250 788 621 474).",
-    returnDetails: "Returns to the departure point at Camp & Explorer Base.",
+    returnDetails: "Returns to the departure point at Camp & Explore Kigali Base.",
   };
 
   const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${d.meetingPoint}, ${d.meetingAddress}`)}`;
 
   return (
     <section id="meeting-point" className="scroll-mt-32 py-8 border-b border-neutral-200">
-      <h2 className="text-base sm:text-lg font-bold text-neutral-900 mb-6 font-display">Meeting & Departure Details</h2>
+      <h2 className="text-base sm:text-lg font-extrabold text-neutral-900 mb-6 font-sans">Meeting & Departure Details</h2>
 
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-sm">
         {/* Map Preview Banner */}
