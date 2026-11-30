@@ -67,7 +67,7 @@ export default function CatalogPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16">
         {/* Clean Header Title */}
         <div className="pb-6">
-          <h1 className="font-[var(--font-plus-jakarta-sans)] text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
+          <h1 className="font-plus-jakarta text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
             Outdoor Adventures & Cultural Activities at Mount Jali
           </h1>
         </div>

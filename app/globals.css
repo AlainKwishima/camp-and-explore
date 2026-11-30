@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+.font-plus-jakarta {
+  font-family: var(--font-plus-jakarta-sans), sans-serif;
+}
+
 /* Aeonik Typeface Definitions */
 @font-face {
   font-family: 'Aeonik';
