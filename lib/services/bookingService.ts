@@ -1,11 +1,15 @@
 import { AdminBooking, BookingStatus, PaymentStatus, CheckInStatus } from "@/types/admin";
 import { seedBookingsList } from "@/data/seedBookings";
+import { convertLegacyAmountToRwf } from "@/lib/currency";
 
 const STORAGE_KEY = "camp_explorer_bookings";
 
 function normalizeBooking(raw: any): AdminBooking {
+  const isLegacyCurrency = raw.currency !== "RWF";
   return {
     ...raw,
+    totalPrice: isLegacyCurrency ? convertLegacyAmountToRwf(raw.totalPrice) : raw.totalPrice,
+    currency: "RWF",
     paymentStatus: raw.paymentStatus || (raw.status === "confirmed" ? "paid" : "pending"),
     checkInStatus: raw.checkInStatus || "not_arrived",
     specialReqAcknowledged: raw.specialReqAcknowledged ?? false,
@@ -50,7 +54,11 @@ export const bookingService = {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       }
 
-      return merged.map(normalizeBooking);
+      const normalized = merged.map(normalizeBooking);
+      if (hasNewSeed || normalized.some((booking, index) => booking.totalPrice !== merged[index].totalPrice || merged[index].currency !== "RWF")) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      }
+      return normalized;
     } catch (err) {
       console.error("Error accessing localStorage bookings:", err);
       return seedBookingsList;

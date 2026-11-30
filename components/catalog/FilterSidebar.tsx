@@ -70,7 +70,7 @@ export function FilterSidebar({
 
   const activeFilterCount =
     (filters.category ? 1 : 0) +
-    (filters.maxPrice < 300 ? 1 : 0) +
+    (filters.maxPrice < 135000 ? 1 : 0) +
     (filters.minRating > 0 ? 1 : 0) +
     (filters.freeCancellationOnly ? 1 : 0) +
     (filters.likelyToSellOutOnly ? 1 : 0);
@@ -191,22 +191,22 @@ export function FilterSidebar({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-700">Max Price</h3>
             <span className="text-xs font-bold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded font-sans tabular-nums">
-              Up to ${filters.maxPrice}
+              Up to FRw {filters.maxPrice.toLocaleString("en-US")}
             </span>
           </div>
           <input
             type="range"
-            min="15"
-            max="100"
-            step="5"
+            min="20250"
+            max="135000"
+            step="6750"
             value={filters.maxPrice}
             onChange={(e) => handlePriceChange(Number(e.target.value))}
             className="w-full accent-brand-primary cursor-pointer"
           />
           <div className="flex justify-between text-[11px] text-neutral-500 font-medium">
-            <span>$15</span>
-            <span>$50</span>
-            <span>$100</span>
+            <span>FRw 20,250</span>
+            <span>FRw 67,500</span>
+            <span>FRw 135,000</span>
           </div>
         </div>
 

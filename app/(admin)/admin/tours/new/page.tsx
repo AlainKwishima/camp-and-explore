@@ -14,7 +14,7 @@ export default function NewTourPage() {
   const [slug, setSlug] = useState("");
   const [category, setCategory] = useState("Adventure & Outdoors");
   const [duration, setDuration] = useState("2 to 3 hours");
-  const [price, setPrice] = useState("30.00");
+  const [price, setPrice] = useState("40500");
   const [location, setLocation] = useState("Mount Jali, Kigali, Rwanda");
   const [description, setDescription] = useState("");
   const [highlight1, setHighlight1] = useState("");
@@ -42,8 +42,8 @@ export default function NewTourPage() {
       rating: 5.0,
       reviewCount: 0,
       duration,
-      price: parseFloat(price) || 25,
-      currency: "USD",
+      price: parseFloat(price) || 33750,
+      currency: "RWF",
       featuredImage,
       images: [featuredImage],
       badges: ["New Experience"],
@@ -125,11 +125,11 @@ export default function NewTourPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="text-xs font-bold text-neutral-700 block mb-1">
-              Base Price (USD) *
+              Base Price (FRw) *
             </label>
             <input
               type="number"
-              step="0.01"
+              step="1"
               required
               value={price}
               onChange={(e) => setPrice(e.target.value)}

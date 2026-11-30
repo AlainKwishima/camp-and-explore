@@ -6,8 +6,7 @@ const ACTIVE_STAFF_KEY = "camp_explorer_active_staff_id";
 const STAFF_KEY = "camp_explorer_staff_users";
 
 const DEFAULT_SETTINGS: AdminSettings = {
-  currency: "USD",
-  rwfRate: 1350,
+  currency: "RWF",
   childDiscountPercent: 25,
   cancellationWindowHours: 24,
   organizationName: "Camp & Explore Kigali",
@@ -33,7 +32,12 @@ export const settingsService = {
         parsed.organizationName = "Camp & Explore Kigali";
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(parsed));
       }
-      return parsed;
+      const normalized = { ...DEFAULT_SETTINGS, ...parsed, currency: "RWF" as const };
+      delete (normalized as AdminSettings & { rwfRate?: number }).rwfRate;
+      if (parsed.currency !== "RWF" || "rwfRate" in parsed) {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+      }
+      return normalized;
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -150,12 +154,7 @@ export const settingsService = {
     return staffUsersList;
   },
 
-  formatMoney(amountInUSD: number, settings?: AdminSettings): string {
-    const conf = settings || this.getSettings();
-    if (conf.currency === "RWF") {
-      const rwf = Math.round(amountInUSD * conf.rwfRate);
-      return `${rwf.toLocaleString()} RWF`;
-    }
-    return `$${amountInUSD.toFixed(2)}`;
+  formatMoney(amountInRwf: number, _settings?: AdminSettings): string {
+    return `FRw ${Math.round(amountInRwf).toLocaleString("en-US")}`;
   },
 };

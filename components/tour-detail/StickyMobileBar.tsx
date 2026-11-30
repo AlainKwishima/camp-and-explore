@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Calendar } from "lucide-react";
+import { formatRwf } from "@/lib/currency";
 
 interface StickyMobileBarProps {
   price: number;
@@ -18,7 +19,7 @@ export function StickyMobileBar({ price, slug }: StickyMobileBarProps) {
       <div>
         <span className="text-[10px] text-neutral-500 block leading-tight">From</span>
         <div className="flex items-baseline space-x-1">
-          <span className="text-xl font-extrabold text-neutral-900">${price.toFixed(2)}</span>
+          <span className="text-xl font-extrabold text-neutral-900">{formatRwf(price)}</span>
           <span className="text-xs text-neutral-500">/ adult</span>
         </div>
       </div>

@@ -139,8 +139,7 @@ export interface B2BPartnerInquiry {
 }
 
 export interface AdminSettings {
-  currency: "USD" | "RWF";
-  rwfRate: number; // e.g. 1350
+  currency: "RWF";
   childDiscountPercent: number; // e.g. 25
   cancellationWindowHours: number; // e.g. 24
   organizationName: string;

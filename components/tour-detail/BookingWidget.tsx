@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useId, useEffect } from "react";
+import React, { useState, useId, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { PackageOption, CustomerBooking, SpecialRequirements } from "@/types/tour";
 import {
@@ -23,6 +23,7 @@ import {
   Info,
   ChevronRight,
 } from "lucide-react";
+import { formatRwf } from "@/lib/currency";
 
 interface BookingWidgetProps {
   packageOption: PackageOption;
@@ -86,6 +87,56 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
   const [showTravelerPicker, setShowTravelerPicker] = useState<boolean>(false);
 
   const [bookingStep, setBookingStep] = useState<"form" | "confirmed">("form");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [confirmationState, setConfirmationState] = useState<"open" | "closing" | "closed">("closed");
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const continueButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+
+  const closeConfirmation = useCallback(() => {
+    setConfirmationState("closing");
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => setConfirmationState("closed"), 200);
+  }, []);
+
+  useEffect(() => {
+    if (confirmationState !== "open") return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeConfirmation();
+      if (event.key === "Tab") {
+        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [confirmationState, closeConfirmation]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
 
   useEffect(() => {
     setSelectedDate(getDateOffset(1));
@@ -121,7 +172,8 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
   // Dynamic price calculation
   const totalTravelers = adults + children;
   const adultTotal = adults * activeOption.price;
-  const childTotal = children * (activeOption.price * 0.75); // 25% discount for children
+  const childPrice = Math.round(activeOption.price * 0.75); // 25% discount for children
+  const childTotal = children * childPrice;
   const totalPrice = adultTotal + childTotal;
 
   // Toggle helper for multi-choice chips
@@ -205,12 +257,15 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
 
   const handleSubmitBooking = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
 
     if (!validateForm()) {
+      setIsSubmitting(false);
       const formEl = document.getElementById("booking-form-fields");
       formEl?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
+    setIsSubmitting(true);
 
     // Build unique booking reference code
     const bookingCode = `CE-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
@@ -236,7 +291,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       children,
       totalTravelers,
       totalPrice,
-      currency: "USD",
+      currency: "RWF",
       nationality: nationality.trim(),
       pickupLocation: pickupLocation.trim(),
       preferredLanguage,
@@ -251,22 +306,26 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
         phone: phone.trim(),
       },
       specialRequirements: specialReq,
-      status: "confirmed",
+      status: "provisionally_held",
       createdAt: new Date().toISOString(),
     };
 
-    // Save with persistent localStorage for team review
+    // Confirm the request only after it has been written successfully.
     try {
       const existing = localStorage.getItem("camp_explorer_bookings");
       const bookingsList: CustomerBooking[] = existing ? JSON.parse(existing) : [];
+      if (!Array.isArray(bookingsList)) throw new Error("Stored bookings are not a list.");
       bookingsList.unshift(newBooking);
       localStorage.setItem("camp_explorer_bookings", JSON.stringify(bookingsList));
-    } catch (err) {
-      console.warn("Could not save to localStorage:", err);
+    } catch {
+      setIsSubmitting(false);
+      setSubmitError("We couldn’t save your booking request. Your details are still here—please try again.");
+      return;
     }
 
     setLastBooking(newBooking);
     setBookingStep("confirmed");
+    setConfirmationState("open");
   };
 
   return (
@@ -282,7 +341,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
           <span className="text-xs text-neutral-500 block leading-tight font-medium">Price per adult</span>
           <div className="flex items-baseline space-x-1.5">
             <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight font-sans tabular-nums">
-              ${activeOption.price.toFixed(2)}
+              {formatRwf(activeOption.price)}
             </span>
           </div>
         </div>
@@ -497,24 +556,24 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 space-y-2 text-xs">
         <div className="flex justify-between text-neutral-600">
           <span>
-            {adults} {adults === 1 ? "Adult" : "Adults"} × ${activeOption.price.toFixed(2)}
+            {adults} {adults === 1 ? "Adult" : "Adults"} × {formatRwf(activeOption.price)}
           </span>
-          <span className="font-medium text-neutral-900">${adultTotal.toFixed(2)}</span>
+          <span className="font-medium text-neutral-900">{formatRwf(adultTotal)}</span>
         </div>
 
         {children > 0 && (
           <div className="flex justify-between text-neutral-600">
             <span>
-              {children} {children === 1 ? "Child" : "Children"} × ${(activeOption.price * 0.75).toFixed(2)}
+              {children} {children === 1 ? "Child" : "Children"} × {formatRwf(childPrice)}
             </span>
-            <span className="font-medium text-neutral-900">${childTotal.toFixed(2)}</span>
+            <span className="font-medium text-neutral-900">{formatRwf(childTotal)}</span>
           </div>
         )}
 
         <div className="pt-2 border-t border-neutral-200 flex items-baseline justify-between font-bold text-neutral-900">
           <span className="text-sm">Total Price</span>
           <span className="text-xl text-brand-dark font-extrabold font-sans tabular-nums">
-            ${totalPrice.toFixed(2)}
+            {formatRwf(totalPrice)}
           </span>
         </div>
         <p className="text-[10px] text-neutral-500 text-right">Taxes and all booking fees included</p>
@@ -533,6 +592,11 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       </div>
 
         <form onSubmit={handleSubmitBooking} className="mt-6 space-y-6">
+          {submitError && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+              {submitError}
+            </p>
+          )}
           <div id="booking-form-fields" className="space-y-6 scroll-mt-24">
                   {/* SECTION 1: Lead Guest Contact Information */}
                   <div className="space-y-3">
@@ -1038,10 +1102,12 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                 <div className="border-t border-neutral-200 pt-4">
                   <button
                     type="submit"
-                    className="inline-flex w-full items-center justify-center space-x-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-brand-hover active:scale-[0.99]"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting}
+                    className="inline-flex w-full items-center justify-center space-x-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-brand-hover active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Reserve Now & Pay Later</span>
+                    <span>{isSubmitting ? "Saving your request…" : "Reserve Now & Pay Later"}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -1054,11 +1120,11 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                       <CheckCircle2 className="w-9 h-9" />
                     </div>
                     <h3 className="text-xl font-extrabold text-neutral-900 font-sans">
-                      Reservation Held Successfully!
+                      Booking Request Received
                     </h3>
                     <p className="text-xs text-neutral-500 max-w-md mx-auto">
                       Thank you, <span className="font-bold text-neutral-800">{lastBooking?.leadTraveler.fullName}</span>!
-                      Your booking voucher has been provisionally registered.
+                      Your request is saved. Our team will contact you shortly to confirm the details.
                     </p>
                   </div>
 
@@ -1086,7 +1152,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                         </span>
                       </div>
                       <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[11px] font-bold">
-                        Confirmed & Held
+                        Booking received
                       </span>
                     </div>
 
@@ -1124,12 +1190,12 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                         <span className="font-bold text-neutral-900">{lastBooking?.pickupLocation}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-neutral-400 block">Payment Status</span>
+                        <span className="text-[10px] text-neutral-400 block">Total amount</span>
                         <span className="font-bold text-neutral-900 font-sans tabular-nums text-sm">
-                          ${lastBooking?.totalPrice.toFixed(2)} USD
+                          {lastBooking ? formatRwf(lastBooking.totalPrice) : "—"}
                         </span>
                         <span className="block text-brand-dark font-medium text-[11px]">
-                          Pay $0.00 today (Reserve Now & Pay Later)
+                          Pay FRw 0 today (reserve now, pay later)
                         </span>
                       </div>
                       {lastBooking?.emergencyContact && (
@@ -1221,6 +1287,79 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                     Done & Return to Tour
                   </Link>
                 </div>
+        </div>
+      )}
+
+      {confirmationState !== "closed" && (
+        <div
+          className={`booking-confirmation-backdrop fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-neutral-950/55 p-4 backdrop-blur-[3px] sm:p-6 ${
+            confirmationState === "closing" ? "booking-confirmation-backdrop-exit" : "booking-confirmation-backdrop-enter"
+          }`}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeConfirmation();
+          }}
+        >
+          <section
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-confirmation-title"
+            aria-describedby="booking-confirmation-message"
+            className={`booking-confirmation-panel relative my-auto w-full max-w-md overflow-hidden rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-8 ${
+              confirmationState === "closing" ? "booking-confirmation-panel-exit" : "booking-confirmation-panel-enter"
+            }`}
+          >
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={closeConfirmation}
+              aria-label="Close confirmation"
+              className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/20"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            <div className="pr-10">
+              <div className="booking-success-icon mb-5 inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand-primary">
+                <CheckCircle2 className="h-10 w-10" strokeWidth={2.25} aria-hidden="true" />
+              </div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-dark">
+                Booking received
+              </p>
+              <h2 id="booking-confirmation-title" className="text-2xl font-extrabold leading-tight tracking-tight text-neutral-950 sm:text-[1.75rem]">
+                You’re on our guest list
+              </h2>
+              <p id="booking-confirmation-message" className="mt-3 text-sm leading-6 text-neutral-600">
+                Your booking has been received successfully! Our team will be in touch with you shortly.
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <span className="text-neutral-500">Experience</span>
+                <span className="max-w-[65%] text-right font-semibold text-neutral-900">{tourTitle}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-neutral-500">Booking reference</span>
+                <span className="font-mono font-bold text-neutral-900">{lastBooking?.id}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 border-t border-neutral-200 pt-3">
+                <span className="font-semibold text-neutral-700">Total amount</span>
+                <span className="text-base font-extrabold tabular-nums text-brand-dark">
+                  {lastBooking ? formatRwf(lastBooking.totalPrice) : "—"}
+                </span>
+              </div>
+            </div>
+
+            <button
+              ref={continueButtonRef}
+              type="button"
+              onClick={closeConfirmation}
+              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-primary px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
+            >
+              View booking details
+            </button>
+          </section>
         </div>
       )}
     </div>

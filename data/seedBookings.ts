@@ -11,8 +11,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 2,
     children: 1,
     totalTravelers: 3,
-    totalPrice: 96.25, // 2 adults ($35x2=$70) + 1 child ($35*0.75=$26.25)
-    currency: "USD",
+    totalPrice: 129938,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Claire & Thomas De Smet",
       email: "claire.desmet@brusselstours.be",
@@ -54,8 +54,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 3,
     children: 0,
     totalTravelers: 3,
-    totalPrice: 114.00, // 3 x $38.00
-    currency: "USD",
+    totalPrice: 153900,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Marcus Aurelius Vance",
       email: "marcus.vance@techhorizon.io",
@@ -98,8 +98,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 2,
     children: 2,
     totalTravelers: 4,
-    totalPrice: 98.00, // 2 adults ($28x2=$56) + 2 children ($28*0.75x2=$42) = $98
-    currency: "USD",
+    totalPrice: 132300,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Sarah & David Jenkins",
       email: "sarah.jenkins@gmail.com",
@@ -134,8 +134,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 4,
     children: 0,
     totalTravelers: 4,
-    totalPrice: 120.00,
-    currency: "USD",
+    totalPrice: 162000,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Kagabo Patrick",
       email: "pkagabo@kigalilaw.rw",
@@ -167,8 +167,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 2,
     children: 0,
     totalTravelers: 2,
-    totalPrice: 130.00, // 2 x $65
-    currency: "USD",
+    totalPrice: 175500,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Elena Rostova",
       email: "elena.rostova@unicef.org",
@@ -201,8 +201,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 4,
     children: 2,
     totalTravelers: 6,
-    totalPrice: 137.50, // 4 x $25 + 2 x ($25*0.75) = $100 + $37.50
-    currency: "USD",
+    totalPrice: 185625,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Captain Robert Hayes",
       email: "robert.hayes@diplomats.gov",
@@ -234,8 +234,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 2,
     children: 0,
     totalTravelers: 2,
-    totalPrice: 80.00,
-    currency: "USD",
+    totalPrice: 108000,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Ines Gakwandi",
       email: "ines.g@kigalitech.rw",
@@ -265,8 +265,8 @@ export const seedBookingsList: AdminBooking[] = [
     adults: 2,
     children: 0,
     totalTravelers: 2,
-    totalPrice: 50.00,
-    currency: "USD",
+    totalPrice: 67500,
+    currency: "RWF",
     leadTraveler: {
       fullName: "Klaus & Helga Schmidt",
       email: "klaus.schmidt@berlintourist.de",

@@ -114,7 +114,7 @@ export default function BookingsManagementPage() {
       "Package",
       "Adults",
       "Children",
-      "Total Price USD",
+      "Total Price (FRw)",
       "Status",
       "Payment",
       "Special Dietary",

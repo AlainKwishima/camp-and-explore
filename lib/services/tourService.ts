@@ -1,6 +1,7 @@
 import { Tour, TourDetail } from "@/types/tour";
 import { toursList } from "@/data/tours";
 import { mountJaliTourData } from "@/data/mountJaliTour";
+import { convertLegacyAmountToRwf } from "@/lib/currency";
 
 const STORAGE_KEY = "camp_explorer_tours";
 const DETAIL_KEY_PREFIX = "camp_explorer_tour_detail_";
@@ -17,7 +18,23 @@ export const tourService = {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(toursList));
         return toursList;
       }
-      return JSON.parse(stored);
+      const parsed: Array<Omit<Tour, "currency"> & { currency?: string }> = JSON.parse(stored);
+      const migrated = parsed.map((tour) =>
+        tour.currency === "RWF"
+          ? tour
+          : {
+              ...tour,
+              price: convertLegacyAmountToRwf(tour.price),
+              originalPrice: tour.originalPrice
+                ? convertLegacyAmountToRwf(tour.originalPrice)
+                : undefined,
+              currency: "RWF" as const,
+            }
+      );
+      if (migrated.some((tour, index) => tour !== parsed[index])) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      }
+      return migrated as Tour[];
     } catch {
       return toursList;
     }
@@ -39,7 +56,25 @@ export const tourService = {
     if (typeof window !== "undefined") {
       try {
         const stored = localStorage.getItem(`${DETAIL_KEY_PREFIX}${slug}`);
-        if (stored) return JSON.parse(stored);
+        if (stored) {
+          const detail = JSON.parse(stored) as Omit<TourDetail, "currency"> & { currency?: string };
+          if (detail.currency === "RWF") return detail as TourDetail;
+
+          const migrated: TourDetail = {
+            ...detail,
+            currency: "RWF",
+            price: convertLegacyAmountToRwf(detail.price),
+            originalPrice: detail.originalPrice
+              ? convertLegacyAmountToRwf(detail.originalPrice)
+              : undefined,
+            packageOptions: detail.packageOptions.map((option) => ({
+              ...option,
+              price: convertLegacyAmountToRwf(option.price),
+            })),
+          };
+          localStorage.setItem(`${DETAIL_KEY_PREFIX}${slug}`, JSON.stringify(migrated));
+          return migrated;
+        }
       } catch {}
     }
 

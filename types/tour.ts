@@ -8,7 +8,7 @@ export interface Tour {
   duration: string;
   price: number;
   originalPrice?: number;
-  currency: string;
+  currency: "RWF";
   featuredImage: string;
   images: string[];
   badges: string[]; // e.g. "Likely to Sell Out", "Badge of Excellence"
@@ -114,7 +114,7 @@ export interface CustomerBooking {
   children: number;
   totalTravelers: number;
   totalPrice: number;
-  currency: string;
+  currency: "RWF";
   nationality?: string;
   pickupLocation?: string;
   preferredLanguage?: string;

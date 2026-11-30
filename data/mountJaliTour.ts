@@ -8,9 +8,9 @@ export const mountJaliTourData: TourDetail = {
   rating: 4.9,
   reviewCount: 184,
   duration: "1.5 to 5 hours",
-  price: 25.00,
-  originalPrice: 35.00,
-  currency: "USD",
+  price: 33750,
+  originalPrice: 47250,
+  currency: "RWF",
   featuredImage: "/images/tours/mount-jali-hiking.jpg",
   images: [
     "/images/tours/instagram/hiking/hiking-tip-01.jpg",
@@ -108,7 +108,7 @@ export const mountJaliTourData: TourDetail = {
       title: "1–2 Hour Nature Walk (Relaxed Pace)",
       duration: "1.5 hours",
       startTime: "08:00 AM",
-      price: 25.00,
+      price: 33750,
       description:
         "A gentle and scenic exploration along lower and mid-mountain trails. Ideal for families with younger children, casual walkers, and anyone wanting fresh air without steep inclines.",
       features: [
@@ -123,7 +123,7 @@ export const mountJaliTourData: TourDetail = {
       title: "3-Hour Scenic Summit Hike (Most Popular)",
       duration: "3 hours",
       startTime: "09:00 AM",
-      price: 38.00,
+      price: 51300,
       description:
         "Our signature mountain experience. Climb through shaded forest paths to the summit ridge for breathtaking panoramic views of Kigali city, followed by full refreshments at the base.",
       features: [
@@ -138,7 +138,7 @@ export const mountJaliTourData: TourDetail = {
       title: "Full Adventure Trek (4–5 Hours Endurance)",
       duration: "4.5 hours",
       startTime: "08:00 AM",
-      price: 55.00,
+      price: 74250,
       description:
         "An exhilarating wilderness route traversing Mount Jali's ridgeline and hidden valley hamlets. Designed for active adventure seekers and fitness enthusiasts.",
       features: [

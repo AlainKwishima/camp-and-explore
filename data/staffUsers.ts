@@ -47,7 +47,7 @@ export const PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     id: "manage_system_settings",
     label: "Platform Policies & Currency",
     category: "Administration",
-    description: "Update official organization contact info, emergency numbers, and USD/RWF exchange rates.",
+    description: "Update official organization contact information and emergency numbers.",
   },
 ];
 

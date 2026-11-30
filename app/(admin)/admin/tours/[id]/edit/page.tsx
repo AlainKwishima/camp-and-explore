@@ -153,11 +153,11 @@ export default function TourEditPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="text-xs font-bold text-neutral-700 block mb-1">
-                  Base Adult Price (USD)
+                  Base Adult Price (FRw)
                 </label>
                 <input
                   type="number"
-                  step="0.01"
+                  step="1"
                   value={tour.price}
                   onChange={(e) => setTour({ ...tour, price: parseFloat(e.target.value) || 0 })}
                   className="w-full text-xs sm:text-sm border border-neutral-300 rounded-xl p-2.5 outline-none focus:border-brand-primary font-medium"
@@ -166,11 +166,11 @@ export default function TourEditPage() {
 
               <div>
                 <label className="text-xs font-bold text-neutral-700 block mb-1">
-                  Original Price (Optional Strike-through)
+                  Original Price (FRw, optional strike-through)
                 </label>
                 <input
                   type="number"
-                  step="0.01"
+                  step="1"
                   value={tour.originalPrice || ""}
                   onChange={(e) => setTour({ ...tour, originalPrice: parseFloat(e.target.value) || undefined })}
                   className="w-full text-xs sm:text-sm border border-neutral-300 rounded-xl p-2.5 outline-none focus:border-brand-primary font-medium"
@@ -319,7 +319,7 @@ export default function TourEditPage() {
 
                     <input
                       type="number"
-                      placeholder="Price per adult"
+                      placeholder="Price per adult (FRw)"
                       value={pkg.price}
                       onChange={(e) => {
                         const updated = [...tour.packageOptions];
