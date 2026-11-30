@@ -8,19 +8,11 @@ import {
   Users,
   ShieldCheck,
   CheckCircle2,
-  ClipboardList,
   ChevronDown,
-  ChevronUp,
   X,
   CreditCard,
   AlertCircle,
-  Utensils,
-  Accessibility,
-  Luggage,
-  MessageSquare,
   Printer,
-  Check,
-  Info,
   ChevronRight,
 } from "lucide-react";
 import { formatRwf } from "@/lib/currency";
@@ -43,38 +35,6 @@ function getDateOffset(days: number) {
   date.setDate(date.getDate() + days);
   return formatDateForInput(date);
 }
-
-// Preset dietary choices
-const DIETARY_OPTIONS = [
-  "Vegetarian",
-  "Vegan",
-  "Gluten-Free",
-  "Nut / Peanut Allergy",
-  "Dairy / Lactose-Free",
-  "Halal",
-  "Kosher",
-  "Shellfish Allergy",
-  "No Dietary Restrictions",
-];
-
-// Preset accessibility options
-const ACCESSIBILITY_OPTIONS = [
-  "Wheelchair Accessible Route",
-  "Gentle / Slow Walking Pace",
-  "Stroller / Pram Friendly",
-  "Registered Service Animal",
-  "Audio Guide / Hearing Assistance",
-  "No Special Needs",
-];
-
-// Preset preparation & items choices
-const PREPARATION_OPTIONS = [
-  "Luggage / Large Bag Storage Needed",
-  "Baby Stroller / Carrier",
-  "Professional Camera / Tripod",
-  "Special Medical Equipment",
-  "All Standard Gear (Nothing Special)",
-];
 
 export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingWidgetProps) {
   const datePickerId = useId();
@@ -150,18 +110,8 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
   const [pickupLocation, setPickupLocation] = useState<string>("");
   const [preferredLanguage, setPreferredLanguage] = useState<string>("");
   const [preferredLanguageOther, setPreferredLanguageOther] = useState<string>("");
-  const [emergencyContactName, setEmergencyContactName] = useState<string>("");
-  const [emergencyContactPhone, setEmergencyContactPhone] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Form Fields - Special Requirements
-  const [isSpecialReqExpanded, setIsSpecialReqExpanded] = useState<boolean>(false);
-  const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
-  const [dietaryNotes, setDietaryNotes] = useState<string>("");
-  const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>([]);
-  const [accessibilityNotes, setAccessibilityNotes] = useState<string>("");
-  const [selectedPreparation, setSelectedPreparation] = useState<string[]>([]);
-  const [preparationNotes, setPreparationNotes] = useState<string>("");
   const [otherRequests, setOtherRequests] = useState<string>("");
 
   // Last confirmed booking record
@@ -175,32 +125,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
   const childPrice = Math.round(activeOption.price * 0.75); // 25% discount for children
   const childTotal = children * childPrice;
   const totalPrice = adultTotal + childTotal;
-
-  // Toggle helper for multi-choice chips
-  const toggleSelection = (
-    list: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
-    item: string,
-    mutuallyExclusiveItem?: string
-  ) => {
-    if (mutuallyExclusiveItem && item === mutuallyExclusiveItem) {
-      if (list.includes(item)) {
-        setList([]);
-      } else {
-        setList([item]);
-      }
-      return;
-    }
-
-    if (list.includes(item)) {
-      setList(list.filter((i) => i !== item));
-    } else {
-      const filtered = mutuallyExclusiveItem
-        ? list.filter((i) => i !== mutuallyExclusiveItem)
-        : list;
-      setList([...filtered, item]);
-    }
-  };
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -243,14 +167,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       newErrors.preferredLanguageOther = "Please specify your preferred language.";
     }
 
-    if (emergencyContactName.trim() && !emergencyContactPhone.trim()) {
-      newErrors.emergencyContactPhone = "Please enter the emergency contact's phone number.";
-    } else if (!emergencyContactName.trim() && emergencyContactPhone.trim()) {
-      newErrors.emergencyContactName = "Please enter the emergency contact's name.";
-    } else if (emergencyContactPhone.trim() && emergencyContactPhone.trim().length < 6) {
-      newErrors.emergencyContactPhone = "Please enter a valid emergency contact phone number.";
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -271,12 +187,9 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
     const bookingCode = `CE-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const specialReq: SpecialRequirements = {
-      dietaryRestrictions: selectedDietary,
-      otherDietaryOrAllergies: dietaryNotes.trim() || undefined,
-      accessibilityNeeds: selectedAccessibility,
-      otherSpecialNeeds: accessibilityNotes.trim() || undefined,
-      itemsToBringOrPrepare: selectedPreparation,
-      equipmentOrLuggageNotes: preparationNotes.trim() || undefined,
+      dietaryRestrictions: [],
+      accessibilityNeeds: [],
+      itemsToBringOrPrepare: [],
       otherRequests: otherRequests.trim() || undefined,
     };
 
@@ -296,10 +209,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       pickupLocation: pickupLocation.trim(),
       preferredLanguage,
       preferredLanguageOther: preferredLanguage === "Other" ? preferredLanguageOther.trim() : undefined,
-      emergencyContact:
-        emergencyContactName.trim() && emergencyContactPhone.trim()
-          ? { name: emergencyContactName.trim(), phone: emergencyContactPhone.trim() }
-          : undefined,
       leadTraveler: {
         fullName: fullName.trim(),
         email: email.trim(),
@@ -819,283 +728,26 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
 
                   </div>
 
-                  {/* SECTION 2: Special Requirements & Additional Information (Optional) */}
-                  <div className="border border-brand-primary/20 bg-brand-light/20 rounded-2xl p-4 sm:p-5 space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-7 h-7 rounded-lg bg-brand-primary text-white flex items-center justify-center flex-shrink-0">
-                          <ClipboardList className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-bold text-neutral-900">
-                            Special Requirements & Additional Information
-                          </h4>
-                          <span className="text-[11px] text-brand-dark font-medium">
-                            Optional • Reviewed by our team prior to departure
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsSpecialReqExpanded(!isSpecialReqExpanded)}
-                        className="text-neutral-500 hover:text-neutral-800 p-1 rounded-lg hover:bg-neutral-100 transition-colors"
-                        aria-label="Toggle special requirements section"
-                        aria-expanded={isSpecialReqExpanded}
-                        aria-controls="optional-booking-info"
+                  {/* Optional booking notes */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <label
+                        htmlFor="booking-additional-information"
+                        className="text-sm font-semibold text-neutral-800"
                       >
-                        {isSpecialReqExpanded ? (
-                          <ChevronUp className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
-                      </button>
+                        Additional information / special requests
+                      </label>
+                      <span className="shrink-0 text-xs text-neutral-500">Optional</span>
                     </div>
-
-                    <p className="text-xs text-neutral-600 leading-relaxed">
-                      Share any emergency contact details, dietary needs, mobility preferences, or preparation notes
-                      that would help our team support your visit.
-                    </p>
-
-                    {isSpecialReqExpanded && (
-                      <div id="optional-booking-info" className="space-y-5 pt-3 border-t border-brand-primary/10 text-xs">
-                        <div className="space-y-3">
-                          <div>
-                            <h5 className="font-bold text-neutral-800">Emergency Contact</h5>
-                            <p className="text-[11px] text-neutral-500">Optional</p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <label className="font-semibold text-neutral-700 block mb-1">Contact Name</label>
-                              <input
-                                type="text"
-                                value={emergencyContactName}
-                                onChange={(e) => {
-                                  setEmergencyContactName(e.target.value);
-                                  if (errors.emergencyContactName) {
-                                    setErrors((prev) => ({ ...prev, emergencyContactName: "" }));
-                                  }
-                                }}
-                                placeholder="Emergency contact full name"
-                                className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
-                                  errors.emergencyContactName
-                                    ? "border-red-400 focus:border-red-500"
-                                    : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
-                                }`}
-                              />
-                              {errors.emergencyContactName && (
-                                <p className="text-[11px] text-red-600 mt-1">{errors.emergencyContactName}</p>
-                              )}
-                            </div>
-                            <div>
-                              <label className="font-semibold text-neutral-700 block mb-1">Contact Phone</label>
-                              <input
-                                type="tel"
-                                value={emergencyContactPhone}
-                                onChange={(e) => {
-                                  setEmergencyContactPhone(e.target.value);
-                                  if (errors.emergencyContactPhone) {
-                                    setErrors((prev) => ({ ...prev, emergencyContactPhone: "" }));
-                                  }
-                                }}
-                                placeholder="Emergency contact phone number"
-                                className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
-                                  errors.emergencyContactPhone
-                                    ? "border-red-400 focus:border-red-500"
-                                    : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
-                                }`}
-                              />
-                              {errors.emergencyContactPhone && (
-                                <p className="text-[11px] text-red-600 mt-1">{errors.emergencyContactPhone}</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 1. Dietary Restrictions & Allergies */}
-                        <div className="space-y-2">
-                          <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
-                            <Utensils className="w-3.5 h-3.5 text-brand-primary" />
-                            <span>Food Allergies, Dietary Restrictions & Foods to Avoid</span>
-                          </label>
-                          <p className="text-[11px] text-neutral-500">
-                            Do you or anyone in your party have food allergies or dietary preferences? (Select all that apply)
-                          </p>
-
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {DIETARY_OPTIONS.map((item) => {
-                              const isSelected = selectedDietary.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() =>
-                                    toggleSelection(
-                                      selectedDietary,
-                                      setSelectedDietary,
-                                      item,
-                                      "No Dietary Restrictions"
-                                    )
-                                  }
-                                  className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${
-                                    isSelected
-                                      ? "bg-brand-primary text-white border-brand-primary shadow-sm"
-                                      : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-400"
-                                  }`}
-                                >
-                                  {isSelected && <Check className="w-3 h-3 inline mr-1 stroke-[3]" />}
-                                  {item}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <div className="pt-1.5">
-                            <input
-                              type="text"
-                              value={dietaryNotes}
-                              onChange={(e) => setDietaryNotes(e.target.value)}
-                              placeholder="Any specific allergies or severity details? (e.g. Severe peanut allergy, carry EpiPen)"
-                              className="w-full p-2.5 rounded-lg border border-neutral-300 bg-white outline-none focus:border-brand-primary text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 2. Accessibility & Special Needs */}
-                        <div className="space-y-2 pt-2 border-t border-neutral-200/70">
-                          <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
-                            <Accessibility className="w-3.5 h-3.5 text-brand-primary" />
-                            <span>Accessibility Accommodations & Special Needs</span>
-                          </label>
-                          <p className="text-[11px] text-neutral-500">
-                            Do you have any mobility or access needs we should know about?
-                          </p>
-
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {ACCESSIBILITY_OPTIONS.map((item) => {
-                              const isSelected = selectedAccessibility.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() =>
-                                    toggleSelection(
-                                      selectedAccessibility,
-                                      setSelectedAccessibility,
-                                      item,
-                                      "No Special Needs"
-                                    )
-                                  }
-                                  className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${
-                                    isSelected
-                                      ? "bg-brand-primary text-white border-brand-primary shadow-sm"
-                                      : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-400"
-                                  }`}
-                                >
-                                  {isSelected && <Check className="w-3 h-3 inline mr-1 stroke-[3]" />}
-                                  {item}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <div className="pt-1.5">
-                            <input
-                              type="text"
-                              value={accessibilityNotes}
-                              onChange={(e) => setAccessibilityNotes(e.target.value)}
-                              placeholder="Specific accommodations (e.g. Needs step-free access, traveling with senior guest)"
-                              className="w-full p-2.5 rounded-lg border border-neutral-300 bg-white outline-none focus:border-brand-primary text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 3. Items to Bring & Preparation */}
-                        <div className="space-y-2 pt-2 border-t border-neutral-200/70">
-                          <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
-                            <Luggage className="w-3.5 h-3.5 text-brand-primary" />
-                            <span>Items You Should Bring & Pre-Tour Preparation</span>
-                          </label>
-
-                          <div className="bg-white border border-neutral-200 rounded-xl p-3 text-[11px] text-neutral-600 space-y-1">
-                            <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
-                              <Info className="w-3.5 h-3.5 text-brand-primary" />
-                              <span>Essential Preparation Checklist:</span>
-                            </div>
-                            <ul className="list-disc list-inside space-y-0.5 pl-1 text-neutral-600">
-                              <li>Valid government photo ID or passport (strictly required at palace security).</li>
-                              <li>Comfortable walking shoes (estate spans over 2,000 acres).</li>
-                              <li>Weather-appropriate outer layer or compact umbrella.</li>
-                            </ul>
-                          </div>
-
-                          <p className="text-[11px] text-neutral-500 pt-1">
-                            Are you planning to bring any specific equipment or have preparation questions?
-                          </p>
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {PREPARATION_OPTIONS.map((item) => {
-                              const isSelected = selectedPreparation.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() =>
-                                    toggleSelection(
-                                      selectedPreparation,
-                                      setSelectedPreparation,
-                                      item,
-                                      "All Standard Gear (Nothing Special)"
-                                    )
-                                  }
-                                  className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${
-                                    isSelected
-                                      ? "bg-brand-primary text-white border-brand-primary shadow-sm"
-                                      : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-400"
-                                  }`}
-                                >
-                                  {isSelected && <Check className="w-3 h-3 inline mr-1 stroke-[3]" />}
-                                  {item}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <div className="pt-1.5">
-                            <input
-                              type="text"
-                              value={preparationNotes}
-                              onChange={(e) => setPreparationNotes(e.target.value)}
-                              placeholder="e.g. We have 2 carry-on suitcases after hotel checkout. Can we store them safely?"
-                              className="w-full p-2.5 rounded-lg border border-neutral-300 bg-white outline-none focus:border-brand-primary text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 4. Other Relevant Requests */}
-                        <div className="space-y-2 pt-2 border-t border-neutral-200/70">
-                          <label className="font-bold text-neutral-800 flex items-center space-x-1.5">
-                            <MessageSquare className="w-3.5 h-3.5 text-brand-primary" />
-                            <span>Special Requests or Additional Notes</span>
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={otherRequests}
-                            onChange={(e) => setOtherRequests(e.target.value)}
-                            placeholder="e.g. Celebrating a 10th anniversary, language preference details, or emergency contact info..."
-                            className="w-full p-2.5 rounded-lg border border-neutral-300 bg-white outline-none focus:border-brand-primary text-xs"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Reassurance Footer */}
-                  <div className="flex items-center space-x-2 text-xs text-neutral-500 bg-neutral-50 p-3 rounded-xl border border-neutral-200">
-                    <ShieldCheck className="w-4 h-4 text-brand-primary flex-shrink-0" />
-                    <span>
-                      Zero charge today. You can modify or cancel free of charge up to 24 hours before your tour departure.
-                    </span>
+                    <textarea
+                      id="booking-additional-information"
+                      rows={3}
+                      maxLength={1500}
+                      value={otherRequests}
+                      onChange={(e) => setOtherRequests(e.target.value)}
+                      placeholder="Share a question, request, or any details that may help us prepare for your visit."
+                      className="w-full min-h-24 resize-y rounded-lg border border-neutral-300 bg-white px-3 py-3 text-sm leading-6 text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
+                    />
                   </div>
                 </div>
 
@@ -1125,18 +777,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                     <p className="text-xs text-neutral-500 max-w-md mx-auto">
                       Thank you, <span className="font-bold text-neutral-800">{lastBooking?.leadTraveler.fullName}</span>!
                       Your request is saved. Our team will contact you shortly to confirm the details.
-                    </p>
-                  </div>
-
-                  {/* Team Review Alert Card */}
-                  <div className="bg-brand-light/50 border border-brand-primary/20 rounded-xl p-4 text-xs text-brand-dark space-y-1">
-                    <div className="flex items-center space-x-2 font-bold">
-                      <ShieldCheck className="w-4 h-4 text-brand-primary flex-shrink-0" />
-                      <span>Special Requirements Logged for Team Review</span>
-                    </div>
-                    <p className="text-neutral-700 leading-relaxed pl-6">
-                      All your dietary preferences, accessibility needs, and pre-tour preparation requests have been
-                      saved with your booking. Our operations and guide team will review them beforehand to ensure a seamless experience.
                     </p>
                   </div>
 
@@ -1198,67 +838,18 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                           Pay FRw 0 today (reserve now, pay later)
                         </span>
                       </div>
-                      {lastBooking?.emergencyContact && (
-                        <div>
-                          <span className="text-[10px] text-neutral-400 block">Emergency Contact</span>
-                          <span className="font-bold text-neutral-900">{lastBooking.emergencyContact.name}</span>
-                          <span className="block text-neutral-500 text-[11px]">
-                            {lastBooking.emergencyContact.phone}
-                          </span>
-                        </div>
-                      )}
                     </div>
 
-                    {/* Captured Special Requirements Summary for Review */}
-                    <div className="pt-3 border-t border-neutral-200 space-y-2">
-                      <span className="text-[11px] font-bold text-neutral-900 block">
-                        Captured Customer Requirements for Team Review:
-                      </span>
-
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200 space-y-2 text-[11px]">
-                        <div>
-                          <span className="font-semibold text-neutral-700">Dietary & Allergies: </span>
-                          <span className="text-neutral-600">
-                            {lastBooking?.specialRequirements.dietaryRestrictions.length
-                              ? lastBooking.specialRequirements.dietaryRestrictions.join(", ")
-                              : "None indicated"}
-                            {lastBooking?.specialRequirements.otherDietaryOrAllergies &&
-                              ` (${lastBooking.specialRequirements.otherDietaryOrAllergies})`}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="font-semibold text-neutral-700">Accessibility & Mobility: </span>
-                          <span className="text-neutral-600">
-                            {lastBooking?.specialRequirements.accessibilityNeeds.length
-                              ? lastBooking.specialRequirements.accessibilityNeeds.join(", ")
-                              : "Standard mobility"}
-                            {lastBooking?.specialRequirements.otherSpecialNeeds &&
-                              ` (${lastBooking.specialRequirements.otherSpecialNeeds})`}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="font-semibold text-neutral-700">Preparation & Items: </span>
-                          <span className="text-neutral-600">
-                            {lastBooking?.specialRequirements.itemsToBringOrPrepare.length
-                              ? lastBooking.specialRequirements.itemsToBringOrPrepare.join(", ")
-                              : "Standard equipment"}
-                            {lastBooking?.specialRequirements.equipmentOrLuggageNotes &&
-                              ` (${lastBooking.specialRequirements.equipmentOrLuggageNotes})`}
-                          </span>
-                        </div>
-
-                        {lastBooking?.specialRequirements.otherRequests && (
-                          <div>
-                            <span className="font-semibold text-neutral-700">Special Notes: </span>
-                            <span className="text-neutral-600">
-                              {lastBooking.specialRequirements.otherRequests}
-                            </span>
-                          </div>
-                        )}
+                    {lastBooking?.specialRequirements.otherRequests && (
+                      <div className="pt-3 border-t border-neutral-200">
+                        <span className="text-[11px] font-bold text-neutral-900 block">
+                          Additional information or special requests
+                        </span>
+                        <p className="mt-1 whitespace-pre-wrap text-neutral-600">
+                          {lastBooking.specialRequirements.otherRequests}
+                        </p>
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Pre-Tour What to Prepare */}
