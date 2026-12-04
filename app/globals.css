@@ -205,3 +205,32 @@ body[data-modal-open="true"] [data-sticky-mobile-bar] {
     animation: none !important;
   }
 }
+
+/* Admin workspace responsive refinements */
+.admin-shell {
+  min-width: 0;
+  color-scheme: light;
+}
+
+.admin-overlay {
+  color-scheme: light;
+}
+
+@media (max-width: 639px) {
+  .admin-shell button:not([data-compact-control]) {
+    min-height: 44px;
+  }
+
+  .admin-shell input:not([type="checkbox"]):not([type="radio"]),
+  .admin-shell select,
+  .admin-shell textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 900px) {
+  .mobile-search {
+    display: none !important;
+  }
+}

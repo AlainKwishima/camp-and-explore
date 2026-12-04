@@ -1,6 +1,7 @@
 import { Tour, TourDetail } from "@/types/tour";
 import { toursList } from "@/data/tours";
 import { mountJaliTourData } from "@/data/mountJaliTour";
+import { campingItinerary } from "@/data/campingItinerary";
 import { convertLegacyAmountToRwf } from "@/lib/currency";
 
 const STORAGE_KEY = "camp_explorer_tours";
@@ -19,6 +20,10 @@ export const tourService = {
         return toursList;
       }
       const parsed: Array<Omit<Tour, "currency"> & { currency?: string }> = JSON.parse(stored);
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toursList));
+        return toursList;
+      }
       const migrated = parsed.map((tour) =>
         tour.currency === "RWF"
           ? tour
@@ -55,13 +60,33 @@ export const tourService = {
 
     if (typeof window !== "undefined") {
       try {
+        const basicTour = this.getTourBySlug(slug);
         const stored = localStorage.getItem(`${DETAIL_KEY_PREFIX}${slug}`);
         if (stored) {
           const detail = JSON.parse(stored) as Omit<TourDetail, "currency"> & { currency?: string };
-          if (detail.currency === "RWF") return detail as TourDetail;
+          const normalizedItinerary =
+            slug === "hiking"
+              ? detail.itinerary || mountJaliTourData.itinerary
+              : slug === "camping"
+                ? JSON.stringify(detail.itinerary) === JSON.stringify(mountJaliTourData.itinerary)
+                  ? campingItinerary
+                  : detail.itinerary || campingItinerary
+                : [];
+          const normalizedDetail = {
+            ...detail,
+            featuredImage: detail.featuredImage ?? basicTour?.featuredImage ?? "",
+            images: detail.images ?? basicTour?.images ?? [],
+            itinerary: normalizedItinerary,
+          };
+          if (detail.currency === "RWF") {
+            if (normalizedItinerary !== detail.itinerary) {
+              localStorage.setItem(`${DETAIL_KEY_PREFIX}${slug}`, JSON.stringify(normalizedDetail));
+            }
+            return normalizedDetail as TourDetail;
+          }
 
           const migrated: TourDetail = {
-            ...detail,
+            ...normalizedDetail,
             currency: "RWF",
             price: convertLegacyAmountToRwf(detail.price),
             originalPrice: detail.originalPrice
@@ -94,6 +119,12 @@ export const tourService = {
       images: basic.images,
       categories: basic.categories,
       highlights: basic.highlights,
+      itinerary:
+        basic.slug === "hiking"
+          ? mountJaliTourData.itinerary
+          : basic.slug === "camping"
+            ? campingItinerary
+            : [],
       packageOptions: [
         {
           id: `${basic.id}-opt-1`,
@@ -136,9 +167,10 @@ export const tourService = {
     if (typeof window === "undefined") return false;
 
     try {
-      localStorage.setItem(`${DETAIL_KEY_PREFIX}${slug}`, JSON.stringify(detail));
-      this.updateTour(detail.id, {
+      const updated = this.updateTour(detail.id, {
         title: detail.title,
+        featuredImage: detail.featuredImage,
+        images: detail.images,
         price: detail.price,
         originalPrice: detail.originalPrice,
         duration: detail.duration,
@@ -147,6 +179,11 @@ export const tourService = {
         badges: detail.badges,
         highlights: detail.highlights,
       });
+      if (!updated) return false;
+      localStorage.setItem(
+        `${DETAIL_KEY_PREFIX}${slug}`,
+        JSON.stringify({ ...detail, featuredImage: undefined, images: undefined })
+      );
       return true;
     } catch {
       return false;

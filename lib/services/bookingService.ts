@@ -3,13 +3,17 @@ import { seedBookingsList } from "@/data/seedBookings";
 import { convertLegacyAmountToRwf } from "@/lib/currency";
 
 const STORAGE_KEY = "camp_explorer_bookings";
+type StoredBooking = Omit<AdminBooking, "currency"> & { currency?: string };
 
-function normalizeBooking(raw: any): AdminBooking {
+function normalizeBooking(raw: StoredBooking): AdminBooking {
   const isLegacyCurrency = raw.currency !== "RWF";
   return {
     ...raw,
     totalPrice: isLegacyCurrency ? convertLegacyAmountToRwf(raw.totalPrice) : raw.totalPrice,
     currency: "RWF",
+    specialRequirements: {
+      otherRequests: raw.specialRequirements?.otherRequests || undefined,
+    },
     paymentStatus: raw.paymentStatus || (raw.status === "confirmed" ? "paid" : "pending"),
     checkInStatus: raw.checkInStatus || "not_arrived",
     specialReqAcknowledged: raw.specialReqAcknowledged ?? false,
@@ -32,7 +36,7 @@ export const bookingService = {
         return seedBookingsList;
       }
 
-      const parsed: any[] = JSON.parse(stored);
+      const parsed: StoredBooking[] = JSON.parse(stored);
       if (!Array.isArray(parsed) || parsed.length === 0) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(seedBookingsList));
         return seedBookingsList;
@@ -41,7 +45,20 @@ export const bookingService = {
       // Check if seed bookings are already present; if not, merge them so admin is never empty
       const existingIds = new Set(parsed.map((b) => b.id));
       let hasNewSeed = false;
+      let updatedSeedLabels = false;
       const merged = [...parsed];
+      const seedsById = new Map(seedBookingsList.map((booking) => [booking.id, booking]));
+
+      // Keep existing demo records aligned with the current catalog and single activity booking flow.
+      for (const booking of merged) {
+        const currentSeed = seedsById.get(booking.id);
+        if (!currentSeed) continue;
+        if (booking.tourTitle !== currentSeed.tourTitle || booking.packageTitle !== currentSeed.packageTitle) {
+          booking.tourTitle = currentSeed.tourTitle;
+          booking.packageTitle = currentSeed.packageTitle;
+          updatedSeedLabels = true;
+        }
+      }
 
       for (const seed of seedBookingsList) {
         if (!existingIds.has(seed.id)) {
@@ -50,12 +67,15 @@ export const bookingService = {
         }
       }
 
-      if (hasNewSeed) {
+      if (hasNewSeed || updatedSeedLabels) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       }
 
       const normalized = merged.map(normalizeBooking);
-      if (hasNewSeed || normalized.some((booking, index) => booking.totalPrice !== merged[index].totalPrice || merged[index].currency !== "RWF")) {
+      const hasLegacyRequirements = merged.some((booking) => {
+        return Object.keys(booking.specialRequirements || {}).some((key) => key !== "otherRequests");
+      });
+      if (hasNewSeed || updatedSeedLabels || hasLegacyRequirements || normalized.some((booking, index) => booking.totalPrice !== merged[index].totalPrice || merged[index].currency !== "RWF")) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       }
       return normalized;

@@ -3,50 +3,18 @@
 import React from "react";
 import { Tour } from "@/types/tour";
 import { TourCard } from "./TourCard";
-import { ArrowUpDown } from "lucide-react";
 
 interface TourGridProps {
   tours: Tour[];
-  totalCount: number;
-  sortBy: string;
-  onSortChange: (sort: "featured" | "price-asc" | "price-desc" | "rating" | "duration") => void;
   onResetFilters: () => void;
 }
 
 export function TourGrid({
   tours,
-  totalCount,
-  sortBy,
-  onSortChange,
   onResetFilters,
 }: TourGridProps) {
   return (
     <div className="w-full min-w-0">
-      {/* Top Controls Bar: Sort Dropdown */}
-      <div className="flex items-center justify-end pb-4 mb-6 border-b border-neutral-100">
-        <div className="flex items-center space-x-2">
-          <ArrowUpDown className="w-3.5 h-3.5 text-neutral-400" />
-          <label htmlFor="sort-tours" className="text-xs font-medium text-neutral-600 whitespace-nowrap">
-            Sort by:
-          </label>
-          <select
-            id="sort-tours"
-            value={sortBy}
-            onChange={(e) =>
-              onSortChange(
-                e.target.value as "featured" | "price-asc" | "price-desc" | "rating" | "duration"
-              )
-            }
-            className="text-xs font-semibold text-neutral-900 bg-white border border-neutral-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-brand-primary cursor-pointer shadow-sm"
-          >
-            <option value="featured">Featured / Top Picks</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="rating">Traveler Rating</option>
-          </select>
-        </div>
-      </div>
-
       {/* Grid or Empty State */}
       {tours.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">

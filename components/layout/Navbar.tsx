@@ -61,7 +61,7 @@ export function Navbar() {
                 type="button"
                 onClick={handleBack}
                 aria-label="Go back"
-                className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 sm:hidden"
+                className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-primary text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 sm:hidden"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -86,7 +86,7 @@ export function Navbar() {
           </div>
 
           {/* Search Bar Only */}
-          <div className="ml-auto hidden max-w-md flex-1 sm:block sm:max-w-lg md:max-w-xl">
+          <div className="mobile-search ml-auto hidden max-w-md flex-1 sm:block sm:max-w-lg md:max-w-xl">
             <form onSubmit={handleSearchSubmit} role="search" className="group relative w-full">
               <Search className="w-4 h-4 text-brand-primary/80 group-focus-within:text-brand-primary absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors" />
               <input

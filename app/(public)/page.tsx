@@ -3,14 +3,19 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { toursList } from "@/data/tours";
 import { Tour } from "@/types/tour";
+import { operatingData } from "@/lib/services/operatingData";
 import { TourGrid } from "@/components/catalog/TourGrid";
 import { MapPin, Compass } from "lucide-react";
 
 export default function CatalogPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "rating" | "duration">("featured");
+  const [tours, setTours] = useState<Tour[]>(toursList);
 
   useEffect(() => {
+    void operatingData.listExperiences().then(setTours).catch((error) => {
+      console.error("Could not load the live activity catalog:", error);
+    });
+
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const q = params.get("search");
@@ -30,7 +35,7 @@ export default function CatalogPage() {
 
   // Compute filtered & sorted tours based on search
   const filteredTours = useMemo(() => {
-    return toursList
+    return tours
       .filter((tour: Tour) => {
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
@@ -44,15 +49,11 @@ export default function CatalogPage() {
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === "price-asc") return a.price - b.price;
-        if (sortBy === "price-desc") return b.price - a.price;
-        if (sortBy === "rating") return b.rating - a.rating;
-        // Default "featured": prioritize Mount Jali hike and top rated
         if (a.slug === "mount-jali-hiking") return -1;
         if (b.slug === "mount-jali-hiking") return 1;
         return b.reviewCount - a.reviewCount;
       });
-  }, [searchQuery, sortBy]);
+  }, [searchQuery, tours]);
 
   const handleResetSearch = () => {
     setSearchQuery("");
@@ -75,9 +76,6 @@ export default function CatalogPage() {
         {/* Main Content Layout: Full-width Tour Grid */}
         <TourGrid
           tours={filteredTours}
-          totalCount={toursList.length}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
           onResetFilters={handleResetSearch}
         />
 
@@ -95,8 +93,8 @@ export default function CatalogPage() {
                 </h3>
                 <p>
                   Camp & Explore Kigali is situated on Mount Jali in Jali Sector, Gasabo District—just a 15-minute scenic drive
-                  north of Nyabugogo and central Kigali. Accessible by private car, taxi, or motorcycle. Round-trip hotel
-                  transfers are readily arranged upon request via WhatsApp (+250 788 621 474).
+                  north of Nyabugogo and central Kigali. Please make your own way to our location by private car, taxi, or
+                  motorcycle. Contact us if you need directions.
                 </p>
               </div>
 
@@ -107,8 +105,8 @@ export default function CatalogPage() {
                 </h3>
                 <p>
                   We welcome private groups, team-building retreats, school excursions, and hotel partnerships. Activities
-                  such as hiking, banana brewing, traditional cooking, and camping can be combined into custom half-day or
-                  full-day itineraries with bespoke catering.
+                  such as hiking, camping, archery, picnics, painting, bicycle rides, and movie nights can be combined into
+                  custom half-day or full-day outings for groups.
                 </p>
               </div>
             </div>

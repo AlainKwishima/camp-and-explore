@@ -4,8 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { tourService } from "@/lib/services/tourService";
+import { operatingData } from "@/lib/services/operatingData";
 import { Tour } from "@/types/tour";
+import { TourImageManager } from "@/components/admin/tours/TourImageManager";
 
 export default function NewTourPage() {
   const router = useRouter();
@@ -19,7 +20,8 @@ export default function NewTourPage() {
   const [description, setDescription] = useState("");
   const [highlight1, setHighlight1] = useState("");
   const [highlight2, setHighlight2] = useState("");
-  const [featuredImage, setFeaturedImage] = useState("/images/tours/mount-jali-hiking.jpg");
+  const [images, setImages] = useState<string[]>([]);
+  const [saveError, setSaveError] = useState("");
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -31,11 +33,12 @@ export default function NewTourPage() {
     );
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !slug.trim()) return;
 
-    const newTour = tourService.createTour({
+    const newTour: Tour = {
+      id: `tour-${slug}`,
       slug,
       title: title.trim(),
       location,
@@ -44,17 +47,22 @@ export default function NewTourPage() {
       duration,
       price: parseFloat(price) || 33750,
       currency: "RWF",
-      featuredImage,
-      images: [featuredImage],
+      featuredImage: images[0] || "/images/tours/mount-jali-hiking.jpg",
+      images: images.length ? images : ["/images/tours/mount-jali-hiking.jpg"],
       badges: ["New Experience"],
       categories: [category],
       freeCancellation: true,
-      pickupAvailable: true,
+      pickupAvailable: false,
       description: description.trim(),
       highlights: [highlight1, highlight2].filter(Boolean),
-    });
-
-    router.push(`/admin/tours`);
+    };
+    try {
+      await operatingData.saveExperience(newTour);
+      router.push(`/admin/tours`);
+    } catch (error) {
+      console.error("Could not create activity in Supabase:", error);
+      setSaveError("This activity could not be saved. Check your admin access and try again.");
+    }
   };
 
   return (
@@ -73,10 +81,14 @@ export default function NewTourPage() {
           <p className="text-xs text-neutral-500 mt-0.5">
             Add a new outdoor adventure, cultural tour, or workshop.
           </p>
+          <p className="mt-1 text-xs leading-5 text-neutral-500">
+            This prototype saves new experiences in this browser; it does not publish them to the public site.
+          </p>
         </div>
       </div>
 
       <form onSubmit={handleCreate} className="bg-white border border-neutral-200/90 rounded-2xl p-6 shadow-xs space-y-5">
+        {saveError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{saveError}</p>}
         <div>
           <label className="text-xs font-bold text-neutral-700 block mb-1">
             Experience Title *
@@ -171,12 +183,14 @@ export default function NewTourPage() {
           <textarea
             rows={3}
             required
-            placeholder="Describe the experience overview, highlights, and itinerary..."
+            placeholder="Describe the experience and what guests can expect..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="w-full text-xs border border-neutral-300 rounded-xl p-2.5 outline-none focus:border-brand-primary leading-relaxed"
           />
         </div>
+
+        <TourImageManager images={images} onChange={setImages} />
 
         <div className="space-y-2">
           <label className="text-xs font-bold text-neutral-700 block">

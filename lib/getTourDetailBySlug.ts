@@ -1,8 +1,10 @@
 import { mountJaliTourData } from "@/data/mountJaliTour";
 import { toursList } from "@/data/tours";
+import { campingItinerary } from "@/data/campingItinerary";
 import { TourDetail } from "@/types/tour";
+import { createClient } from "@/lib/supabase/server";
 
-export function getTourDetailBySlug(slug: string): TourDetail | undefined {
+function getStaticTourDetailBySlug(slug: string): TourDetail | undefined {
   if (slug === "mount-jali-hiking") {
     return mountJaliTourData;
   }
@@ -25,6 +27,12 @@ export function getTourDetailBySlug(slug: string): TourDetail | undefined {
     images: basic.images,
     categories: basic.categories,
     highlights: basic.highlights,
+    itinerary:
+      basic.slug === "hiking"
+        ? mountJaliTourData.itinerary
+        : basic.slug === "camping"
+          ? campingItinerary
+          : [],
     packageOptions: [
       {
         id: `${basic.id}-opt-1`,
@@ -56,4 +64,65 @@ export function getTourDetailBySlug(slug: string): TourDetail | undefined {
       },
     ],
   };
+}
+
+export async function getTourDetailBySlug(slug: string): Promise<TourDetail | undefined> {
+  const fallback = getStaticTourDetailBySlug(slug);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("experiences")
+      .select("*")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+    if (error || !data) return fallback;
+
+    const detail = data.detail && typeof data.detail === "object" ? data.detail as Partial<TourDetail> : {};
+    const packageOptions = Array.isArray(detail.packageOptions) && detail.packageOptions.length
+      ? detail.packageOptions.map((option, index) => index === 0 ? { ...option, price: Number(data.price_rwf) } : option)
+      : fallback?.packageOptions.map((option, index) => index === 0 ? { ...option, price: Number(data.price_rwf) } : option) ?? [];
+
+    return {
+      ...(fallback ?? {} as TourDetail),
+      ...detail,
+      id: data.id,
+      slug: data.slug,
+      title: data.title,
+      location: data.location,
+      rating: Number(data.rating),
+      reviewCount: data.review_count,
+      duration: data.duration,
+      price: Number(data.price_rwf),
+      originalPrice: data.original_price_rwf === null ? undefined : Number(data.original_price_rwf),
+      currency: "RWF",
+      featuredImage: data.featured_image,
+      images: data.images ?? [],
+      badges: data.badges ?? [],
+      categories: data.categories ?? [],
+      freeCancellation: data.free_cancellation,
+      pickupAvailable: data.pickup_available,
+      description: data.description,
+      overview: detail.overview ?? data.description,
+      highlights: data.highlights ?? [],
+      packageOptions,
+      itinerary: Array.isArray(detail.itinerary) ? detail.itinerary : fallback?.itinerary ?? [],
+      inclusions: detail.inclusions ?? fallback?.inclusions ?? [],
+      exclusions: detail.exclusions ?? fallback?.exclusions ?? [],
+      departureDetails: detail.departureDetails ?? fallback?.departureDetails ?? {
+        locationName: "Camp & Explore Kigali",
+        locationAddress: data.location,
+        arrivalNotes: "Please make your own way to our location. Contact us if you need directions.",
+        returnDetails: "The experience ends at Camp & Explore Kigali.",
+      },
+      reviewsList: detail.reviewsList ?? fallback?.reviewsList ?? [],
+      faqs: detail.faqs ?? fallback?.faqs ?? [],
+      additionalInfo: detail.additionalInfo ?? fallback?.additionalInfo ?? [],
+      cancellationPolicy: detail.cancellationPolicy ?? fallback?.cancellationPolicy ?? "Contact us for cancellation details.",
+      whyChooseThis: detail.whyChooseThis ?? fallback?.whyChooseThis ?? [],
+    } as TourDetail;
+  } catch (error) {
+    console.error("Could not read public experience from Supabase:", error);
+    return fallback;
+  }
 }

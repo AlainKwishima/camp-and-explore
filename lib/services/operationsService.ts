@@ -1,6 +1,7 @@
 import { DailyDepartureSlot, TrailStatus } from "@/types/admin";
-import { bookingService } from "./bookingService";
+import type { AdminBooking } from "@/types/admin";
 import { guidesList } from "@/data/guides";
+import { bookingHasRequests } from "@/lib/admin/bookingRequests";
 
 const TRAIL_STATUS_KEY = "camp_explorer_trail_status";
 
@@ -43,8 +44,8 @@ export const operationsService = {
     return updated;
   },
 
-  getDailyDepartureSlots(date: string): DailyDepartureSlot[] {
-    const allBookings = bookingService.getAllBookings();
+  getDailyDepartureSlots(date: string, bookings: AdminBooking[]): DailyDepartureSlot[] {
+    const allBookings = bookings;
     const dateBookings = allBookings.filter(
       (b) => b.departureDate === date && b.status !== "cancelled"
     );
@@ -56,12 +57,7 @@ export const operationsService = {
       const slotKey = `${b.departureTime}-${b.tourTitle}-${b.packageTitle}`;
 
       if (!slotMap.has(slotKey)) {
-        // Calculate special flags
-        const hasFlags =
-          b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-          Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-          b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-          Boolean(b.specialRequirements.otherSpecialNeeds);
+        const hasRequests = bookingHasRequests(b) && !b.specialReqAcknowledged;
 
         slotMap.set(slotKey, {
           id: `slot-${date}-${b.departureTime.replace(/[: ]/g, "-")}-${slotMap.size + 1}`,
@@ -75,19 +71,14 @@ export const operationsService = {
           totalTravelers: b.totalTravelers,
           assignedGuideId: b.assignedGuideId || "",
           assignedGuideName: b.assignedGuideName || "",
-          specialFlagsCount: hasFlags ? 1 : 0,
+          requestCount: hasRequests ? 1 : 0,
           status: b.checkInStatus === "completed" ? "completed" : b.checkInStatus === "on_trail" ? "in_progress" : "scheduled",
         });
       } else {
         const slot = slotMap.get(slotKey)!;
         slot.bookings.push(b);
         slot.totalTravelers += b.totalTravelers;
-        const hasFlags =
-          b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-          Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-          b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-          Boolean(b.specialRequirements.otherSpecialNeeds);
-        if (hasFlags) slot.specialFlagsCount += 1;
+        if (bookingHasRequests(b) && !b.specialReqAcknowledged) slot.requestCount += 1;
         if (!slot.assignedGuideId && b.assignedGuideId) {
           slot.assignedGuideId = b.assignedGuideId;
           slot.assignedGuideName = b.assignedGuideName;

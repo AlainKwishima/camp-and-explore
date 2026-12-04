@@ -1,4 +1,4 @@
-import { AdminSettings, StaffUser, StaffRole } from "@/types/admin";
+import { AdminSettings, StaffUser } from "@/types/admin";
 import { staffUsersList } from "@/data/staffUsers";
 
 const SETTINGS_KEY = "camp_explorer_admin_settings";
@@ -154,7 +154,8 @@ export const settingsService = {
     return staffUsersList;
   },
 
-  formatMoney(amountInRwf: number, _settings?: AdminSettings): string {
+  formatMoney(amountInRwf: number, settings?: AdminSettings): string {
+    void settings;
     return `FRw ${Math.round(amountInRwf).toLocaleString("en-US")}`;
   },
 };

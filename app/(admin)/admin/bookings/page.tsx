@@ -3,18 +3,20 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Search,
-  AlertTriangle,
   Download,
-  RotateCcw,
   Eye,
   MessageCircle,
 } from "lucide-react";
-import { bookingService } from "@/lib/services/bookingService";
+import { operatingData } from "@/lib/services/operatingData";
 import { settingsService } from "@/lib/services/settingsService";
-import { operationsService } from "@/lib/services/operationsService";
 import { AdminBooking } from "@/types/admin";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { BookingDetailDrawer } from "@/components/admin/bookings/BookingDetailDrawer";
+import { bookingHasRequests, bookingRequestPreview } from "@/lib/admin/bookingRequests";
+import { toLocalDateInputValue } from "@/lib/admin/dates";
+
+const csvCell = (value: string | number | undefined) =>
+  `"${String(value ?? "").replace(/"/g, '""')}"`;
 
 export default function BookingsManagementPage() {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
@@ -24,14 +26,15 @@ export default function BookingsManagementPage() {
   // Filters state
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [dateFilter, setDateFilter] = useState<string>("all");
-  const [specialReqOnly, setSpecialReqOnly] = useState<boolean>(false);
-  const [selectedTour, setSelectedTour] = useState<string>("all");
+  const today = toLocalDateInputValue(new Date());
 
-  const guides = operationsService.getAllGuides();
-
-  const loadData = () => {
-    setBookings(bookingService.getAllBookings());
+  const loadData = async () => {
+    try {
+      setBookings(await operatingData.listBookings());
+    } catch (error) {
+      console.error("Could not load bookings from Supabase:", error);
+      setBookings([]);
+    }
     setSettings(settingsService.getSettings());
   };
 
@@ -56,7 +59,8 @@ export default function BookingsManagementPage() {
         const matchesPhone = b.leadTraveler.phone.toLowerCase().includes(q);
         const matchesEmail = b.leadTraveler.email.toLowerCase().includes(q);
         const matchesTour = b.tourTitle.toLowerCase().includes(q);
-        if (!matchesId && !matchesName && !matchesPhone && !matchesEmail && !matchesTour) {
+        const matchesRequest = bookingRequestPreview(b).toLowerCase().includes(q);
+        if (!matchesId && !matchesName && !matchesPhone && !matchesEmail && !matchesTour && !matchesRequest) {
           return false;
         }
       }
@@ -66,36 +70,9 @@ export default function BookingsManagementPage() {
         return false;
       }
 
-      // Tour filter
-      if (selectedTour !== "all" && b.tourTitle !== selectedTour) {
-        return false;
-      }
-
-      // Date filter presets
-      if (dateFilter === "today" && b.departureDate !== "2026-11-21") return false;
-      if (dateFilter === "tomorrow" && b.departureDate !== "2026-11-22") return false;
-      if (dateFilter === "upcoming" && b.departureDate < "2026-11-21") return false;
-
-      // Special Requirements only
-      if (specialReqOnly) {
-        const hasFlags =
-          b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-          Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-          b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-          Boolean(b.specialRequirements.otherSpecialNeeds);
-        if (!hasFlags) return false;
-      }
-
       return true;
     });
-  }, [bookings, searchQuery, statusFilter, dateFilter, specialReqOnly, selectedTour]);
-
-  // Unique tour titles for filter
-  const uniqueTours = useMemo(() => {
-    const set = new Set<string>();
-    bookings.forEach((b) => set.add(b.tourTitle));
-    return Array.from(set);
-  }, [bookings]);
+  }, [bookings, searchQuery, statusFilter]);
 
   const handleExportCSV = () => {
     const headers = [
@@ -106,7 +83,7 @@ export default function BookingsManagementPage() {
       "Phone",
       "Email",
       "Nationality",
-      "Pickup Location",
+      "Guest Arrival Note (historical)",
       "Preferred Language",
       "Emergency Contact Name",
       "Emergency Contact Phone",
@@ -117,47 +94,40 @@ export default function BookingsManagementPage() {
       "Total Price (FRw)",
       "Status",
       "Payment",
-      "Special Dietary",
-      "Special Accessibility",
+      "Additional Information / Special Requests",
     ];
 
     const rows = filteredBookings.map((b) => [
       b.id,
       b.departureDate,
       b.departureTime,
-      `"${b.leadTraveler.fullName}"`,
-      `"${b.leadTraveler.phone}"`,
+      b.leadTraveler.fullName,
+      b.leadTraveler.phone,
       b.leadTraveler.email,
-      `"${b.nationality || ""}"`,
-      `"${b.pickupLocation || ""}"`,
-      `"${b.preferredLanguage === "Other" ? b.preferredLanguageOther || "Other" : b.preferredLanguage || ""}"`,
-      `"${b.emergencyContact?.name || ""}"`,
-      `"${b.emergencyContact?.phone || ""}"`,
-      `"${b.tourTitle}"`,
-      `"${b.packageTitle}"`,
+      b.nationality || "",
+      b.pickupLocation || b.pickupLocationNotes || "",
+      b.preferredLanguage === "Other" ? b.preferredLanguageOther || "Other" : b.preferredLanguage || "",
+      b.emergencyContact?.name || "",
+      b.emergencyContact?.phone || "",
+      b.tourTitle,
+      b.packageTitle,
       b.adults,
       b.children,
       b.totalPrice,
       b.status,
       b.paymentStatus,
-      `"${b.specialRequirements.dietaryRestrictions.join("; ")}"`,
-      `"${b.specialRequirements.accessibilityNeeds.join("; ")}"`,
+      b.specialRequirements.otherRequests || "",
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const csvUrl = URL.createObjectURL(new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `camp_explorer_bookings_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("href", csvUrl);
+    link.setAttribute("download", `camp_explorer_bookings_${today}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const handleResetToSeed = () => {
-    if (confirm("Reset bookings back to default demo seed data?")) {
-      bookingService.resetToSeed();
-    }
+    window.setTimeout(() => URL.revokeObjectURL(csvUrl), 1000);
   };
 
   return (
@@ -165,11 +135,8 @@ export default function BookingsManagementPage() {
       {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
-            Bookings & Guest Dossier
-          </h2>
           <p className="text-xs text-neutral-500 mt-1">
-            Review reservations, party requirements, and booking status.
+            Review reservations, guest requests, and booking status.
           </p>
         </div>
 
@@ -183,22 +150,13 @@ export default function BookingsManagementPage() {
             <span>Export CSV</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleResetToSeed}
-            className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-600 transition-colors shadow-xs whitespace-nowrap flex-shrink-0"
-            title="Reset to default seed bookings"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Seed</span>
-          </button>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
         {/* Search Input Row */}
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-col lg:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -210,91 +168,21 @@ export default function BookingsManagementPage() {
             />
           </div>
 
-          {/* Tour Dropdown Filter */}
-          <div className="w-full md:w-64">
+          <div className="w-full lg:w-56">
+            <label className="sr-only" htmlFor="booking-status-filter">Filter by booking status</label>
             <select
-              value={selectedTour}
-              onChange={(e) => setSelectedTour(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-neutral-50 border border-neutral-300 rounded-xl outline-none focus:border-brand-primary font-medium"
+              id="booking-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full min-h-11 py-2 px-3 text-xs bg-neutral-50 border border-neutral-300 rounded-xl outline-none focus:border-brand-primary font-medium"
             >
-              <option value="all">All Experiences ({uniqueTours.length})</option>
-              {uniqueTours.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
+              <option value="all">All statuses</option>
+              <option value="provisionally_held">Provisional</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </div>
-
-          {/* Date Preset Filter */}
-          <div className="w-full md:w-44">
-            <select
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-neutral-50 border border-neutral-300 rounded-xl outline-none focus:border-brand-primary font-medium"
-            >
-              <option value="all">All Dates</option>
-              <option value="today">Today (Nov 21)</option>
-              <option value="tomorrow">Tomorrow (Nov 22)</option>
-              <option value="upcoming">Upcoming Only</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Status Pill Tabs & Special Req Toggle */}
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-neutral-100">
-          <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 max-w-full">
-            {[
-              { id: "all", label: "All Bookings", count: bookings.length },
-              {
-                id: "provisionally_held",
-                label: "Provisional",
-                count: bookings.filter((b) => b.status === "provisionally_held").length,
-              },
-              {
-                id: "confirmed",
-                label: "Confirmed",
-                count: bookings.filter((b) => b.status === "confirmed").length,
-              },
-              {
-                id: "completed",
-                label: "Completed",
-                count: bookings.filter((b) => b.status === "completed").length,
-              },
-              {
-                id: "cancelled",
-                label: "Cancelled",
-                count: bookings.filter((b) => b.status === "cancelled").length,
-              },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-                  statusFilter === tab.id
-                    ? "bg-neutral-900 text-white shadow-xs"
-                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                }`}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            ))}
-          </div>
-
-          {/* Special Requirements Only Toggle */}
-          <button
-            type="button"
-            onClick={() => setSpecialReqOnly(!specialReqOnly)}
-            className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-              specialReqOnly
-                ? "bg-red-50 text-red-700 border-red-300"
-                : "bg-neutral-50 text-neutral-600 border-neutral-200 hover:border-neutral-300"
-            }`}
-          >
-            <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 ${specialReqOnly ? "text-red-600" : "text-neutral-400"}`} />
-            <span>Flagged Requirements Only</span>
-          </button>
         </div>
       </div>
 
@@ -311,10 +199,7 @@ export default function BookingsManagementPage() {
             </div>
           ) : (
             filteredBookings.map((b) => {
-              const hasFlags =
-                b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-                Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-                b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs");
+              const hasRequests = bookingHasRequests(b);
 
               const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
@@ -352,15 +237,15 @@ export default function BookingsManagementPage() {
                     </div>
                   </div>
 
-                  {hasFlags && (
+                  {hasRequests && (
                     <div className="pt-0.5">
                       <span className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-md text-[11px] font-bold ${
                         b.specialReqAcknowledged
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-red-50 text-red-700 border border-red-300"
+                          ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
+                          : "bg-amber-50 text-amber-800 border border-amber-200"
                       }`}>
-                        <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{b.specialReqAcknowledged ? "Cleared" : "Flagged"}</span>
+                        <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
                       </span>
                     </div>
                   )}
@@ -393,7 +278,7 @@ export default function BookingsManagementPage() {
 
         {/* Desktop Table View (>= lg) */}
         <div className="hidden lg:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[1080px] text-left text-xs">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-semibold">
                 <th className="py-3.5 px-4">Departure</th>
@@ -403,7 +288,7 @@ export default function BookingsManagementPage() {
                 <th className="py-3.5 px-4">Amount</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-4">Payment</th>
-                <th className="py-3.5 px-4">Special Req</th>
+                <th className="py-3.5 px-4">Guest requests</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -419,10 +304,7 @@ export default function BookingsManagementPage() {
                 </tr>
               ) : (
                 filteredBookings.map((b) => {
-                  const hasFlags =
-                    b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-                    Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-                    b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs");
+                  const hasRequests = bookingHasRequests(b);
 
                   const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
@@ -475,16 +357,16 @@ export default function BookingsManagementPage() {
 
                       {/* Special Req Alert */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        {hasFlags ? (
+                        {hasRequests ? (
                           <span
                             className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-md text-[11px] font-bold ${
                               b.specialReqAcknowledged
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-red-50 text-red-700 border border-red-300"
+                                ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
+                                : "bg-amber-50 text-amber-800 border border-amber-200"
                             }`}
                           >
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>{b.specialReqAcknowledged ? "Cleared" : "Flagged"}</span>
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
                           </span>
                         ) : (
                           <span className="text-neutral-400 text-[11px]">None</span>

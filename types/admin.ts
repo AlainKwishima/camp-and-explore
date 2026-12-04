@@ -104,7 +104,7 @@ export interface DailyDepartureSlot {
   totalTravelers: number;
   assignedGuideId?: string;
   assignedGuideName?: string;
-  specialFlagsCount: number;
+  requestCount: number;
   status: "scheduled" | "in_progress" | "completed" | "cancelled";
 }
 
@@ -118,8 +118,7 @@ export interface CustomerProfile {
   totalSpend: number;
   firstBookedAt: string;
   lastBookedAt: string;
-  dietaryFlags: string[];
-  accessibilityFlags: string[];
+  requestNotes: string[];
   notes?: string;
 }
 

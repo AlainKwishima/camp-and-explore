@@ -20,7 +20,7 @@ export const mountJaliTourData: TourDetail = {
   badges: ["Badge of Excellence", "Top Rated", "Likely to Sell Out"],
   categories: ["Adventure & Outdoors", "Hiking & Trails"],
   freeCancellation: true,
-  pickupAvailable: true,
+  pickupAvailable: false,
   description:
     "Explore Mount Jali on a guided outdoor adventure featuring forest trails, fresh air, and scenic viewpoints overlooking Kigali. Reach the summit ridge for breathtaking 360-degree panoramas, followed by post-hike refreshments at Camp & Explore Kigali.",
   highlights: [
@@ -48,17 +48,17 @@ export const mountJaliTourData: TourDetail = {
     "Free secure parking and luggage storage at Camp & Explore Kigali base",
   ],
   exclusions: [
-    "Hotel transportation outside Kigali city center (available upon advance request)",
+    "Transportation to and from the activity location",
     "Heavy hiking boots (standard athletic/walking trainers are sufficient)",
     "Gratuities for guides (optional)",
     "Personal travel or medical insurance",
   ],
   departureDetails: {
-    meetingPoint: "Camp & Explore Kigali Base Pavilion",
-    meetingAddress: "Mount Jali Road, Jali Sector, Gasabo District, Kigali, Rwanda",
-    pickupNotes:
-      "Located just 15 minutes north of Nyabugogo / Kigali city center. Easy access by car, taxi, or moto. If you require private round-trip hotel pickup, please message us via WhatsApp (+250 788 621 474) after booking.",
-    returnDetails: "Returns to the original departure point at Camp & Explore Kigali Base.",
+    locationName: "Camp & Explore Kigali Base Pavilion",
+    locationAddress: "Mount Jali Road, Jali Sector, Gasabo District, Kigali, Rwanda",
+    arrivalNotes:
+      "Please make your own way to our location. You can arrive by car, taxi, or moto. Contact us if you need directions.",
+    returnDetails: "The experience ends at Camp & Explore Kigali Base.",
   },
   itinerary: [
     {
@@ -204,13 +204,7 @@ export const mountJaliTourData: TourDetail = {
       id: "faq-3",
       question: "How do I get to Camp & Explore Kigali at Mount Jali from central Kigali?",
       answer:
-        "Camp & Explore Kigali is located in Jali Sector, Gasabo District, approximately 15 minutes north of Nyabugogo / Kigali city center. The access road is accessible by private car, ride-hailing services, or taxi. If you prefer round-trip hotel transfer, you can request it through our booking form or WhatsApp (+250 788 621 474).",
-    },
-    {
-      id: "faq-4",
-      question: "Can dietary restrictions or allergies be accommodated for the refreshments?",
-      answer:
-        "Yes, absolutely! All post-hike refreshments include fresh local fruits, bottled beverages, and herbal infusions that are naturally vegetarian, vegan, and gluten-free. If you have specific nut allergies or requests, you can indicate them in our Special Requirements booking form.",
+        "Camp & Explore Kigali is in Jali Sector, Gasabo District, about 15 minutes north of Nyabugogo / Kigali city center. Please make your own way to our location by car, ride-hailing service, taxi, or moto. Contact us if you need directions.",
     },
   ],
   additionalInfo: [

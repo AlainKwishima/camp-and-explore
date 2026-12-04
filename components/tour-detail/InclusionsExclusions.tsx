@@ -9,7 +9,7 @@ interface InclusionsExclusionsProps {
 export function InclusionsExclusions({ inclusions, exclusions }: InclusionsExclusionsProps) {
   return (
     <section id="inclusions" className="scroll-mt-32 py-8 border-b border-neutral-200">
-      <h2 className="text-base sm:text-lg font-bold text-neutral-900 mb-6">What's Included & Excluded</h2>
+      <h2 className="text-base sm:text-lg font-bold text-neutral-900 mb-6">What&apos;s Included &amp; Excluded</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
         {/* Included Card */}

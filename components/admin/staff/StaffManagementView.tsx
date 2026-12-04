@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
-  ShieldCheck,
   UserPlus,
   Users,
   KeyRound,
@@ -14,15 +13,10 @@ import {
   Search,
   Phone,
   Mail,
-  Save,
   X,
-  Check,
-  Lock,
-  Unlock,
 } from "lucide-react";
 import { settingsService } from "@/lib/services/settingsService";
 import {
-  AdminSettings,
   StaffUser,
   StaffRole,
   StaffPermission,
@@ -33,7 +27,6 @@ import {
 } from "@/data/staffUsers";
 
 export function StaffManagementView() {
-  const [settings, setSettings] = useState<AdminSettings>(settingsService.getSettings());
   const [staffList, setStaffList] = useState<StaffUser[]>(settingsService.getAllStaff());
   const [activeStaff, setActiveStaff] = useState<StaffUser>(settingsService.getActiveStaff());
 
@@ -81,7 +74,6 @@ export function StaffManagementView() {
   };
 
   const reloadData = () => {
-    setSettings(settingsService.getSettings());
     setStaffList(settingsService.getAllStaff());
     setActiveStaff(settingsService.getActiveStaff());
   };
@@ -91,11 +83,9 @@ export function StaffManagementView() {
     const handleStaffChange = () => reloadData();
     window.addEventListener("admin_staff_updated", handleStaffChange);
     window.addEventListener("active_staff_changed", handleStaffChange);
-    window.addEventListener("admin_settings_updated", handleStaffChange);
     return () => {
       window.removeEventListener("admin_staff_updated", handleStaffChange);
       window.removeEventListener("active_staff_changed", handleStaffChange);
-      window.removeEventListener("admin_settings_updated", handleStaffChange);
     };
   }, []);
 
@@ -121,11 +111,11 @@ export function StaffManagementView() {
     }
   }, [isAddModalOpen, editingStaff, deletingStaff]);
 
-  // Handle Switch Simulated Persona
+  // Choose the staff name used to attribute booking updates on this device.
   const handleSwitchStaff = (id: string) => {
     const updated = settingsService.setActiveStaff(id);
     setActiveStaff(updated);
-    showToast(`Active persona switched to ${updated.name}`);
+    showToast(`Current operator set to ${updated.name}`);
   };
 
   // Open Add Modal
@@ -198,7 +188,7 @@ export function StaffManagementView() {
 
     setIsAddModalOpen(false);
     reloadData();
-    showToast(`Staff member "${created.name}" created with ${created.permissions?.length || 0} privileges.`);
+    showToast(`Staff profile saved for ${created.name}.`);
   };
 
   // Open Edit Modal
@@ -242,7 +232,7 @@ export function StaffManagementView() {
 
     setEditingStaff(null);
     reloadData();
-    showToast(`Updated access privileges for ${editingStaff.name}.`);
+    showToast(`Updated staff profile for ${editingStaff.name}.`);
   };
 
   // Submit Delete Staff
@@ -287,12 +277,6 @@ export function StaffManagementView() {
     return matchesSearch && matchesRole;
   });
 
-  // Calculate Metrics
-  const totalStaffCount = staffList.length;
-  const activeStaffCount = staffList.filter((s) => s.active).length;
-  const adminAndOpsCount = staffList.filter((s) => s.role === "super_admin" || s.role === "operations_manager").length;
-  const fieldAndGuidesCount = staffList.filter((s) => s.role === "field_guide" || s.role === "reservation_agent").length;
-
   return (
     <div className="space-y-6 sm:space-y-8 max-w-6xl animate-in fade-in duration-200 pb-12">
       {/* Toast Notification */}
@@ -316,12 +300,8 @@ export function StaffManagementView() {
       {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2.5">
-            <ShieldCheck className="w-6 h-6 text-brand-primary" />
-            <span>Staff Management</span>
-          </h2>
           <p className="text-xs text-neutral-500 mt-1 max-w-2xl">
-            Manage staff accounts, assign operational roles, and customize permissions.
+            Maintain staff contacts and the role profile saved for each person.
           </p>
         </div>
 
@@ -335,40 +315,9 @@ export function StaffManagementView() {
         </button>
       </div>
 
-      {/* 4 Metric KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Total Staff</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {totalStaffCount}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Registered</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Active On Duty</p>
-          <p className="text-2xl font-extrabold text-emerald-700 tracking-tight mt-1 tabular-nums">
-            {activeStaffCount}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Active accounts</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Leadership & Ops</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {adminAndOpsCount}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Leadership</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Field & Relations</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {fieldAndGuidesCount}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Field team</p>
-        </div>
-      </div>
+      <p className="text-xs leading-5 text-neutral-500">
+        Staff records and role profiles are saved in this browser only. Supabase controls sign-in; these local role profiles do not grant or restrict access.
+      </p>
 
       {/* Search Bar & Role Filter Pills */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
@@ -463,19 +412,19 @@ export function StaffManagementView() {
             </h3>
           </div>
           <span className="text-xs text-neutral-500 font-semibold">
-            Current Persona: <strong className="text-brand-primary">{activeStaff.name}</strong>
+            Current operator: <strong className="text-brand-primary">{activeStaff.name}</strong>
           </span>
         </div>
 
         {/* Desktop Master Table */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden 2xl:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Staff Member</th>
                 <th className="py-3 px-4">Role & Title</th>
                 <th className="py-3 px-4">Contact Phone</th>
-                <th className="py-3 px-4">Permissions</th>
+                <th className="py-3 px-4">Saved role profile</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -491,7 +440,7 @@ export function StaffManagementView() {
                 filteredStaff.map((staff) => {
                   const perms = staff.permissions || ROLE_DEFAULT_PERMISSIONS[staff.role] || [];
                   const isPrimaryAdmin = staff.id === "staff-1";
-                  const isActivePersona = activeStaff.id === staff.id;
+                  const isCurrentOperator = activeStaff.id === staff.id;
 
                   return (
                     <tr key={staff.id} className="hover:bg-neutral-50/80 transition-colors">
@@ -548,7 +497,7 @@ export function StaffManagementView() {
                         </a>
                       </td>
 
-                      {/* 4. Granted Privileges */}
+                      {/* 4. Saved role profile (not enforced by sign-in) */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
                           <div className="flex items-center space-x-1.5">
@@ -563,7 +512,7 @@ export function StaffManagementView() {
                             >
                               {perms.length === PERMISSION_DEFINITIONS.length
                                 ? "Full (8/8)"
-                                : `${perms.length}/${PERMISSION_DEFINITIONS.length} Granted`}
+                                : `${perms.length}/${PERMISSION_DEFINITIONS.length} configured`}
                             </span>
                             <button
                               type="button"
@@ -571,7 +520,7 @@ export function StaffManagementView() {
                               className="text-[11px] font-bold text-brand-primary hover:underline flex items-center space-x-0.5"
                             >
                               <KeyRound className="w-3 h-3" />
-                              <span>Configure</span>
+                              <span>Edit profile</span>
                             </button>
                           </div>
 
@@ -618,7 +567,7 @@ export function StaffManagementView() {
                       {/* 6. Actions */}
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end space-x-2">
-                          {isActivePersona ? (
+                          {isCurrentOperator ? (
                             <span className="inline-flex items-center space-x-1 text-xs font-bold text-brand-primary bg-brand-light px-2.5 py-1 rounded-lg">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Active</span>
@@ -628,9 +577,9 @@ export function StaffManagementView() {
                               type="button"
                               onClick={() => handleSwitchStaff(staff.id)}
                               className="px-2.5 py-1 rounded-lg text-xs font-bold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors whitespace-nowrap flex-shrink-0"
-                              title="Simulate this staff member's interface permissions"
+                              title="Set the staff name used for booking updates"
                             >
-                              Simulate
+                              Set operator
                             </button>
                           )}
 
@@ -638,7 +587,7 @@ export function StaffManagementView() {
                             type="button"
                             onClick={() => handleOpenEditModal(staff)}
                             className="p-1.5 text-neutral-500 hover:text-brand-primary hover:bg-neutral-100 rounded-lg transition-colors"
-                            title="Edit staff details and privileges"
+                            title="Edit staff details and saved role profile"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -664,7 +613,7 @@ export function StaffManagementView() {
         </div>
 
         {/* Mobile Cards View (block md:hidden) */}
-        <div className="block md:hidden divide-y divide-neutral-100 p-3.5 space-y-3">
+        <div className="block 2xl:hidden divide-y divide-neutral-100 p-3.5 space-y-3">
           {filteredStaff.length === 0 ? (
             <p className="py-6 text-center text-xs text-neutral-400">
               No staff members match the current search or role filter.
@@ -673,7 +622,7 @@ export function StaffManagementView() {
             filteredStaff.map((staff) => {
               const perms = staff.permissions || ROLE_DEFAULT_PERMISSIONS[staff.role] || [];
               const isPrimaryAdmin = staff.id === "staff-1";
-              const isActivePersona = activeStaff.id === staff.id;
+              const isCurrentOperator = activeStaff.id === staff.id;
 
               return (
                 <div key={staff.id} className="pt-3.5 first:pt-0 space-y-2.5">
@@ -716,7 +665,7 @@ export function StaffManagementView() {
                     <p className="text-[11px] text-neutral-500 font-mono">{staff.phone}</p>
                     <div className="flex items-center justify-between pt-1 border-t border-neutral-200/50">
                       <span className="text-[10px] font-bold text-neutral-600">
-                        Privileges: {perms.length}/{PERMISSION_DEFINITIONS.length} Granted
+                        Role profile: {perms.length}/{PERMISSION_DEFINITIONS.length} configured
                       </span>
                       <button
                         type="button"
@@ -724,7 +673,7 @@ export function StaffManagementView() {
                         className="text-[11px] font-bold text-brand-primary flex items-center space-x-1"
                       >
                         <KeyRound className="w-3 h-3" />
-                        <span>Edit Privileges</span>
+                        <span>Edit role profile</span>
                       </button>
                     </div>
                   </div>
@@ -747,10 +696,10 @@ export function StaffManagementView() {
                     </span>
 
                     <div className="flex items-center space-x-2">
-                      {isActivePersona ? (
+                      {isCurrentOperator ? (
                         <span className="inline-flex items-center space-x-1 text-xs font-bold text-brand-primary bg-brand-light px-2.5 py-1 rounded-lg">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Active Role</span>
+                          <span>Selected operator</span>
                         </span>
                       ) : (
                         <button
@@ -758,7 +707,7 @@ export function StaffManagementView() {
                           onClick={() => handleSwitchStaff(staff.id)}
                           className="px-2.5 py-1 rounded-lg text-xs font-bold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors whitespace-nowrap flex-shrink-0"
                         >
-                          Simulate
+                          Set operator
                         </button>
                       )}
 
@@ -785,9 +734,9 @@ export function StaffManagementView() {
       {/* MODAL 1: ADD NEW STAFF                                   */}
       {/* ======================================================== */}
       {isAddModalOpen && mounted && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="admin-overlay fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div
-            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
             role="dialog"
             aria-modal="true"
           >
@@ -799,7 +748,7 @@ export function StaffManagementView() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-neutral-900">Add Staff Member</h3>
-                  <p className="text-xs text-neutral-400">Create staff account and assign role permissions.</p>
+                  <p className="text-xs text-neutral-400">Add a staff contact and save a role profile.</p>
                 </div>
               </div>
               <button
@@ -812,7 +761,7 @@ export function StaffManagementView() {
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmitAddStaff} className="p-5 overflow-y-auto space-y-4 text-xs">
+            <form onSubmit={handleSubmitAddStaff} className="min-h-0 p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="font-bold text-neutral-700 block mb-1">
@@ -891,20 +840,20 @@ export function StaffManagementView() {
                     >
                       <p className="text-xs">{r.label}</p>
                       <p className="text-[10px] text-neutral-400 mt-0.5">
-                        {ROLE_DEFAULT_PERMISSIONS[r.id].length} default privileges
+                        {ROLE_DEFAULT_PERMISSIONS[r.id].length} items in default profile
                       </p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Granular Permissions Checklist */}
+              {/* Saved Role Profile */}
               <div className="border border-neutral-200 rounded-xl p-3.5 space-y-2.5 bg-neutral-50/50">
                 <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200/80">
                   <div className="flex items-center space-x-1.5">
                     <KeyRound className="w-3.5 h-3.5 text-brand-primary" />
                     <span className="font-bold text-neutral-800 text-xs">
-                      Permissions ({newStaffForm.permissions.length}/{PERMISSION_DEFINITIONS.length})
+                      Role profile ({newStaffForm.permissions.length}/{PERMISSION_DEFINITIONS.length})
                     </span>
                   </div>
                   <div className="space-x-2 text-[11px]">
@@ -918,7 +867,7 @@ export function StaffManagementView() {
                       }
                       className="font-bold text-brand-primary hover:underline"
                     >
-                      Grant All
+                      Select all
                     </button>
                     <span className="text-neutral-300">•</span>
                     <button
@@ -967,7 +916,7 @@ export function StaffManagementView() {
               <div className="flex items-center justify-between pt-1">
                 <div>
                   <p className="font-bold text-neutral-800">Account Status</p>
-                  <p className="text-[11px] text-neutral-400">Active members have system access.</p>
+                  <p className="text-[11px] text-neutral-400">Status is stored with the staff profile.</p>
                 </div>
                 <label className="flex items-center space-x-2 cursor-pointer">
                   <input
@@ -1006,12 +955,12 @@ export function StaffManagementView() {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 2: EDIT STAFF & PRIVILEGES                         */}
+      {/* MODAL 2: EDIT STAFF & ROLE PROFILE                      */}
       {/* ======================================================== */}
       {editingStaff && mounted && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="admin-overlay fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div
-            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
             role="dialog"
             aria-modal="true"
           >
@@ -1023,10 +972,10 @@ export function StaffManagementView() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-neutral-900">
-                    Edit Staff & Permissions
+                    Edit Staff & Role Profile
                   </h3>
                   <p className="text-xs text-neutral-400">
-                    Update permissions for <strong className="text-neutral-700">{editingStaff.name}</strong>
+                    Update the saved role profile for <strong className="text-neutral-700">{editingStaff.name}</strong>
                   </p>
                 </div>
               </div>
@@ -1040,7 +989,7 @@ export function StaffManagementView() {
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmitEditStaff} className="p-5 overflow-y-auto space-y-4 text-xs">
+            <form onSubmit={handleSubmitEditStaff} className="min-h-0 p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="font-bold text-neutral-700 block mb-1">Full Name</label>
@@ -1136,10 +1085,10 @@ export function StaffManagementView() {
                 </div>
               </div>
 
-              {/* Granular Permissions Switches */}
+              {/* Saved Role Profile */}
               <div className="border border-neutral-200 rounded-xl p-3.5 space-y-2 bg-neutral-50/50">
                 <p className="font-bold text-neutral-800 text-xs">
-                  Permissions Matrix ({(editingStaff.permissions || []).length}/{PERMISSION_DEFINITIONS.length})
+                  Role Profile ({(editingStaff.permissions || []).length}/{PERMISSION_DEFINITIONS.length})
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
@@ -1178,7 +1127,7 @@ export function StaffManagementView() {
               <div className="flex items-center justify-between pt-1">
                 <div>
                   <p className="font-bold text-neutral-800">Account Status</p>
-                  <p className="text-[11px] text-neutral-400">Active members have system access.</p>
+                  <p className="text-[11px] text-neutral-400">Status is stored with the staff profile.</p>
                 </div>
                 <label className="flex items-center space-x-2 cursor-pointer">
                   <input
@@ -1189,7 +1138,7 @@ export function StaffManagementView() {
                   />
                   <div className="w-9 h-5 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-primary relative"></div>
                   <span className="text-xs font-bold text-neutral-700">
-                    {editingStaff.active ? "Active" : "Suspended"}
+                    {editingStaff.active ? "Active" : "Inactive"}
                   </span>
                 </label>
               </div>
@@ -1220,9 +1169,9 @@ export function StaffManagementView() {
       {/* MODAL 3: DELETE STAFF CONFIRMATION                       */}
       {/* ======================================================== */}
       {deletingStaff && mounted && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="admin-overlay fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div
-            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-md p-5 space-y-4 animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 shadow-2xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 animate-in zoom-in-95 duration-150"
             role="dialog"
             aria-modal="true"
           >
@@ -1232,7 +1181,7 @@ export function StaffManagementView() {
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-neutral-900">Remove Staff Member</h3>
-                <p className="text-xs text-neutral-500">This action will revoke system access.</p>
+                <p className="text-xs text-neutral-500">This removes the staff profile from this browser&apos;s directory.</p>
               </div>
             </div>
 

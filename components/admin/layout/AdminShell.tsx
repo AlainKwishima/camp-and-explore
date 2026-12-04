@@ -31,9 +31,9 @@ export function AdminShell({ children }: AdminShellProps) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col md:flex-row font-sans text-neutral-900 antialiased">
+    <div className="admin-shell min-h-screen bg-neutral-50 flex flex-col lg:flex-row font-sans text-neutral-900 antialiased">
       {/* Desktop Sidebar */}
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <AdminSidebar
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed(!collapsed)}
@@ -42,12 +42,12 @@ export function AdminShell({ children }: AdminShellProps) {
 
       {/* Mobile Drawer Overlay */}
       {mobileOpen && mounted && createPortal(
-        <div className="fixed inset-0 z-[100] md:hidden flex animate-in fade-in duration-200">
+        <div className="admin-overlay fixed inset-0 z-[100] lg:hidden flex animate-in fade-in duration-200">
           <div
             className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative flex flex-col w-64 max-w-[80vw] bg-white z-10 shadow-2xl overflow-hidden animate-in slide-in-from-left duration-250">
+          <div className="relative flex flex-col w-72 max-w-[90vw] bg-white z-10 shadow-2xl overflow-hidden animate-in slide-in-from-left duration-250">
             <AdminSidebar
               collapsed={false}
               onToggleCollapse={() => {}}
@@ -65,7 +65,7 @@ export function AdminShell({ children }: AdminShellProps) {
           onOpenBookingDrawer={(booking) => setActiveDrawerBooking(booking)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        <main className="flex-1 min-w-0 p-3 sm:p-5 xl:p-8 max-w-7xl mx-auto w-full">
           {children}
         </main>
       </div>

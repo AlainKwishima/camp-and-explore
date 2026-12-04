@@ -10,19 +10,20 @@ A high-performance, modern travel and tours discovery platform built with **Next
 ## Features
 
 - **Mount Jali Experiences Catalog (`/`)**:
-  - Live header search bar with real-time client-side activity filtering.
-  - Faceted sidebar filters: keyword search, category selectors (*Adventure & Outdoors, Home Host & Culture, Agro-Tourism, Hiking & Trails*), dynamic price range slider, and traveler rating thresholds.
-  - Responsive experience card grid showcasing 13 authentic Rwandan activities (Mount Jali Guided Hiking, Traditional Cuisine, Banana Beer Brewing, Coffee Crop-to-Cup, Nature Camping, Archery, Mountain Biking, and more).
-  - Mobile-first collapsible filter drawer for optimal small-screen viewing.
+  - Live header search with real-time client-side activity filtering.
+  - Responsive image-led activity cards for the current public catalog.
+
+- **Protected Admin Panel (`/admin`)**:
+  - Supabase email/password sign-in with a server-side admin email allowlist.
+  - Bookings, departures, and guests tables on desktop with compact card layouts on smaller screens.
 
 - **Interactive Experience Detail Page (`/tours/mount-jali-hiking`)**:
   - **Photo Gallery & Lightbox**: 5-photo responsive mosaic with full-screen lightbox modal carousel supporting keyboard shortcuts (`←`, `→`, `Esc`) and thumbnail strip.
-  - **Sticky Navigation Tabs**: Top scroll-spy navigation smoothly anchoring across *Overview*, *What's Included*, *Itinerary*, *Meeting Point*, *Reviews*, and *FAQs*.
-  - **Interactive Booking Widget & Special Requirements Flow**:
+  - **Sticky Navigation Tabs**: Top scroll-spy navigation smoothly anchoring across *Overview*, *What's Included*, *Itinerary*, *Location*, *Reviews*, and *FAQs*.
+  - **Interactive Booking Widget & Special Requests Flow**:
     - Preset calendar date picker.
     - Guest incrementer (Adults & Children with automatic 25% discount).
-    - Multi-option package selector (*1–2 Hour Nature Walk, 3-Hour Scenic Summit Hike, Full Adventure Trek*).
-    - Comprehensive **Special Requirements & Additional Information** modal capturing dietary restrictions, food allergies, accessibility needs, and pre-tour preparation.
+    - Optional **Additional Information / Special Requests** field for guest questions and booking details.
     - Real-time dynamic total price calculation and persistent booking registration (`localStorage`).
   - **Itinerary Timeline**: Sequential accordion stops with admission indicators and expandable details.
   - **Traveler Reviews & Breakdown**: Score cards, 5-star distribution histograms, keyword search, and verified traveler filters.
@@ -52,6 +53,23 @@ git clone https://github.com/AlainKwishima/camp-and-explore.git
 cd camp-and-explore
 npm install
 ```
+
+### Configure Admin Sign-in
+
+Copy `.env.example` to `.env.local` and set the Supabase project URL, publishable key, and comma-separated `ADMIN_ALLOWED_EMAILS`. Invite each reachable team email from Supabase Dashboard → Authentication → Users. The invitee sets their own password through Supabase’s email flow; this app does not expose public sign-up.
+
+### Supabase Operating Data
+
+The committed migrations in `supabase/migrations` create the shared experience catalog, booking records, admin email allowlist, RLS rules, and public experience image storage. They have been applied to the connected Supabase project. For a new project, apply the migrations in filename order with the Supabase CLI or SQL editor.
+
+After the first admin email is chosen, add it to the project allowlist from the Supabase SQL editor:
+
+```sql
+insert into public.admin_allowlist (email) values (lower('admin@example.com'))
+on conflict (email) do update set active = true;
+```
+
+The same email must be in `ADMIN_ALLOWED_EMAILS` for the deployed app. Public booking submissions are stored in Supabase and the database calculates their RWF amount from the current activity price. Admin booking, guest, departure, analytics, and catalog screens read the shared database; experience photos use the `experience-images` Storage bucket. Demo bookings are not imported as real guest records.
 
 ### 2. Run the Development Server
 ```bash

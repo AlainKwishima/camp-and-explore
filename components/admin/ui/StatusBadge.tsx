@@ -2,7 +2,7 @@
 
 import React from "react";
 import { BookingStatus, PaymentStatus, CheckInStatus } from "@/types/admin";
-import { CheckCircle2, Clock, XCircle, AlertCircle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle } from "lucide-react";
 
 interface StatusBadgeProps {
   status: BookingStatus | PaymentStatus | CheckInStatus | string;

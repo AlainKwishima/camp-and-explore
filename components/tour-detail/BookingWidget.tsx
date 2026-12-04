@@ -16,9 +16,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { formatRwf } from "@/lib/currency";
+import { operatingData } from "@/lib/services/operatingData";
 
 interface BookingWidgetProps {
   packageOption: PackageOption;
+  tourId: string;
   tourTitle: string;
   returnHref: string;
 }
@@ -36,7 +38,7 @@ function getDateOffset(days: number) {
   return formatDateForInput(date);
 }
 
-export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingWidgetProps) {
+export function BookingWidget({ packageOption, tourId, tourTitle, returnHref }: BookingWidgetProps) {
   const datePickerId = useId();
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [adults, setAdults] = useState<number>(2);
@@ -107,7 +109,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
   const [email, setEmail] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
   const [nationality, setNationality] = useState<string>("");
-  const [pickupLocation, setPickupLocation] = useState<string>("");
   const [preferredLanguage, setPreferredLanguage] = useState<string>("");
   const [preferredLanguageOther, setPreferredLanguageOther] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -157,10 +158,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       newErrors.nationality = "Please enter your nationality.";
     }
 
-    if (!pickupLocation.trim()) {
-      newErrors.pickupLocation = "Please enter your pickup location.";
-    }
-
     if (!preferredLanguage) {
       newErrors.preferredLanguage = "Please choose your preferred language.";
     } else if (preferredLanguage === "Other" && !preferredLanguageOther.trim()) {
@@ -171,7 +168,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmitBooking = (e: React.FormEvent) => {
+  const handleSubmitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
 
@@ -187,9 +184,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
     const bookingCode = `CE-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const specialReq: SpecialRequirements = {
-      dietaryRestrictions: [],
-      accessibilityNeeds: [],
-      itemsToBringOrPrepare: [],
       otherRequests: otherRequests.trim() || undefined,
     };
 
@@ -206,7 +200,6 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       totalPrice,
       currency: "RWF",
       nationality: nationality.trim(),
-      pickupLocation: pickupLocation.trim(),
       preferredLanguage,
       preferredLanguageOther: preferredLanguage === "Other" ? preferredLanguageOther.trim() : undefined,
       leadTraveler: {
@@ -219,16 +212,28 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
       createdAt: new Date().toISOString(),
     };
 
-    // Confirm the request only after it has been written successfully.
+    // Confirm only after Supabase has persisted the request.
     try {
-      const existing = localStorage.getItem("camp_explorer_bookings");
-      const bookingsList: CustomerBooking[] = existing ? JSON.parse(existing) : [];
-      if (!Array.isArray(bookingsList)) throw new Error("Stored bookings are not a list.");
-      bookingsList.unshift(newBooking);
-      localStorage.setItem("camp_explorer_bookings", JSON.stringify(bookingsList));
-    } catch {
+      await operatingData.submitBooking({
+        id: bookingCode,
+        experienceId: tourId,
+        tourTitle,
+        packageId: activeOption.id,
+        packageTitle: activeOption.title,
+        departureDate: selectedDate,
+        departureTime: activeOption.startTime,
+        adults,
+        children,
+        leadTraveler: newBooking.leadTraveler,
+        nationality: newBooking.nationality,
+        preferredLanguage: newBooking.preferredLanguage,
+        preferredLanguageOther: newBooking.preferredLanguageOther,
+        specialRequests: specialReq.otherRequests,
+      });
+    } catch (error) {
+      console.error("Could not submit booking to Supabase:", error);
       setIsSubmitting(false);
-      setSubmitError("We couldn’t save your booking request. Your details are still here—please try again.");
+      setSubmitError("We couldn’t submit your booking request. Your details are still here—please try again.");
       return;
     }
 
@@ -353,7 +358,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                       setShowDatePicker(false);
                     }
                   }}
-                  className="w-full text-xs p-2 border border-neutral-300 rounded-lg outline-none focus:ring-1 focus:ring-brand-primary"
+                  className="w-full min-h-11 text-xs px-3 py-2 border border-neutral-300 rounded-lg outline-none focus:ring-1 focus:ring-brand-primary"
                 />
               </div>
             </div>
@@ -531,7 +536,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                             }
                           }}
                           placeholder="e.g. Marie Laurent"
-                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                          className={`w-full min-h-11 p-2.5 rounded-lg border outline-none transition-colors ${
                             errors.fullName
                               ? "border-red-400 bg-red-50/30 focus:border-red-500"
                               : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -560,7 +565,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                             }
                           }}
                           placeholder="e.g. marie.laurent@example.com"
-                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                          className={`w-full min-h-11 p-2.5 rounded-lg border outline-none transition-colors ${
                             errors.email
                               ? "border-red-400 bg-red-50/30 focus:border-red-500"
                               : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -593,7 +598,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                             }
                           }}
                           placeholder="e.g. +33 6 12 34 56 78"
-                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                          className={`w-full min-h-11 p-2.5 rounded-lg border outline-none transition-colors ${
                             errors.phone
                               ? "border-red-400 bg-red-50/30 focus:border-red-500"
                               : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -627,7 +632,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                             }
                           }}
                           placeholder="e.g. Rwandan"
-                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                          className={`w-full min-h-11 p-2.5 rounded-lg border outline-none transition-colors ${
                             errors.nationality
                               ? "border-red-400 bg-red-50/30 focus:border-red-500"
                               : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -638,31 +643,11 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                         )}
                       </div>
 
-                      {/* Pickup Location */}
-                      <div>
-                        <label className="font-semibold text-neutral-700 block mb-1">
-                          Pickup Location <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          autoComplete="street-address"
-                          value={pickupLocation}
-                          onChange={(e) => {
-                            setPickupLocation(e.target.value);
-                            if (errors.pickupLocation) {
-                              setErrors((prev) => ({ ...prev, pickupLocation: "" }));
-                            }
-                          }}
-                          placeholder="Hotel, accommodation, or Camp & Explorer"
-                          className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
-                            errors.pickupLocation
-                              ? "border-red-400 bg-red-50/30 focus:border-red-500"
-                              : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
-                          }`}
-                        />
-                        {errors.pickupLocation && (
-                          <p className="text-[11px] text-red-600 mt-1">{errors.pickupLocation}</p>
-                        )}
+                      <div className="sm:col-span-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-3">
+                        <p className="text-xs font-semibold text-neutral-800">Activity location</p>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                          Camp &amp; Explore Kigali, Mount Jali, Kigali, Rwanda. Please make your own way to our location; contact us if you need directions.
+                        </p>
                       </div>
 
                       {/* Preferred Language */}
@@ -681,7 +666,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                               preferredLanguageOther: "",
                             }));
                           }}
-                          className={`w-full p-2.5 rounded-lg border bg-white outline-none transition-colors ${
+                          className={`w-full min-h-11 p-2.5 rounded-lg border bg-white outline-none transition-colors ${
                             errors.preferredLanguage
                               ? "border-red-400 bg-red-50/30 focus:border-red-500"
                               : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -713,7 +698,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                               }
                             }}
                             placeholder="Enter your preferred language"
-                            className={`w-full p-2.5 rounded-lg border outline-none transition-colors ${
+                            className={`w-full min-h-11 p-2.5 rounded-lg border outline-none transition-colors ${
                               errors.preferredLanguageOther
                                 ? "border-red-400 bg-red-50/30 focus:border-red-500"
                                 : "border-neutral-300 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
@@ -759,7 +744,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                     className="inline-flex w-full items-center justify-center space-x-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-brand-hover active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>{isSubmitting ? "Saving your request…" : "Reserve Now & Pay Later"}</span>
+                    <span>{isSubmitting ? "Submitting booking…" : "Confirm Booking"}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -826,8 +811,8 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-neutral-400 block">Pickup Location</span>
-                        <span className="font-bold text-neutral-900">{lastBooking?.pickupLocation}</span>
+                        <span className="text-[10px] text-neutral-400 block">Activity location</span>
+                        <span className="font-bold text-neutral-900">Camp &amp; Explore Kigali, Mount Jali</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-neutral-400 block">Total amount</span>
@@ -857,7 +842,7 @@ export function BookingWidget({ packageOption, tourTitle, returnHref }: BookingW
                     <span className="font-bold block">What to prepare before attending:</span>
                     <ul className="list-disc list-inside space-y-0.5 text-neutral-700 text-[11px]">
                       <li>Bring government-issued photo ID (or passport) for each traveler.</li>
-                      <li>Arrive at the meeting point 15 minutes before departure.</li>
+                      <li>Arrive at our location 15 minutes before departure.</li>
                       <li>Check your email inbox ({lastBooking?.leadTraveler.email}) for your digital voucher.</li>
                     </ul>
                   </div>

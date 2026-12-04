@@ -2,13 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  BarChart3,
-  TrendingUp,
   Coins,
   Users,
-  Percent,
 } from "lucide-react";
-import { bookingService } from "@/lib/services/bookingService";
+import { operatingData } from "@/lib/services/operatingData";
 import { settingsService } from "@/lib/services/settingsService";
 import { AdminBooking } from "@/types/admin";
 import { MetricCard } from "@/components/admin/ui/MetricCard";
@@ -18,11 +15,17 @@ export default function AnalyticsPage() {
   const [settings, setSettings] = useState(settingsService.getSettings());
 
   useEffect(() => {
-    setBookings(bookingService.getAllBookings());
+    void operatingData.listBookings().then(setBookings).catch((error) => {
+      console.error("Could not load bookings from Supabase:", error);
+      setBookings([]);
+    });
     setSettings(settingsService.getSettings());
 
     const handleUpdate = () => {
-      setBookings(bookingService.getAllBookings());
+      void operatingData.listBookings().then(setBookings).catch((error) => {
+        console.error("Could not load bookings from Supabase:", error);
+        setBookings([]);
+      });
       setSettings(settingsService.getSettings());
     };
     window.addEventListener("admin_bookings_updated", handleUpdate);
@@ -36,7 +39,7 @@ export default function AnalyticsPage() {
   const activeBookings = bookings.filter((b) => b.status !== "cancelled");
   const totalRevenue = activeBookings.reduce((sum, b) => sum + b.totalPrice, 0);
   const totalTravelers = activeBookings.reduce((sum, b) => sum + b.totalTravelers, 0);
-  const avgRevPerGuest = totalTravelers > 0 ? totalRevenue / totalTravelers : 0;
+  const avgBookingValuePerTraveler = totalTravelers > 0 ? totalRevenue / totalTravelers : 0;
 
   // Revenue by tour
   const tourRevenueMap = new Map<string, { count: number; revenue: number; travelers: number }>();
@@ -57,33 +60,24 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
-      {/* Top Header */}
-      <div>
-        <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2">
-          <BarChart3 className="w-6 h-6 text-brand-primary" />
-          <span>Analytics & Performance</span>
-        </h2>
-        <p className="text-xs text-neutral-500 mt-1">
-          Operational statistics, revenue yields, and experience performance.
-        </p>
-      </div>
+      <p className="text-xs text-neutral-500">
+        Booking value, traveler totals, and experience performance.
+      </p>
 
       {/* Financial KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <MetricCard
-          title="Gross Booked Revenue"
+          title="Booked Value"
           value={settingsService.formatMoney(totalRevenue, settings)}
-          subtitle="Active bookings"
+          subtitle="Non-cancelled bookings"
           icon={<Coins className="w-5 h-5" />}
-          trend={{ value: "+28.4%", isPositive: true }}
         />
 
         <MetricCard
-          title="Average Yield / Traveler"
-          value={settingsService.formatMoney(avgRevPerGuest, settings)}
-          subtitle="Per guest hosted"
-          icon={<TrendingUp className="w-5 h-5" />}
-          trend={{ value: "+8.2%", isPositive: true }}
+          title="Average Booked Value / Traveler"
+          value={settingsService.formatMoney(avgBookingValuePerTraveler, settings)}
+          subtitle="Across non-cancelled bookings"
+          icon={<Coins className="w-5 h-5" />}
         />
 
         <MetricCard
@@ -91,40 +85,32 @@ export default function AnalyticsPage() {
           value={totalTravelers}
           subtitle="Adults & children"
           icon={<Users className="w-5 h-5" />}
-          trend={{ value: "+14.6%", isPositive: true }}
-        />
-
-        <MetricCard
-          title="Family Discount Benefit"
-          value={`${settings.childDiscountPercent}%`}
-          subtitle="Active child discount"
-          icon={<Percent className="w-5 h-5" />}
         />
       </div>
 
       {/* Top Grossing Experiences Table */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <h3 className="font-bold text-sm sm:text-base text-neutral-900 pb-2 border-b border-neutral-100">
-          Experience Performance Leaderboard
+          Top booked experiences
         </h3>
 
         {/* Mobile Leaderboard Cards (< md) */}
-        <div className="block md:hidden divide-y divide-neutral-100 space-y-3">
+        <div className="block 2xl:hidden divide-y divide-neutral-100 space-y-3">
           {tourRankings.map((tour, idx) => (
             <div key={tour.title} className="pt-3 first:pt-0 space-y-1.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start space-x-2">
+                <div className="flex min-w-0 flex-1 items-start space-x-2">
                   <span className="font-mono text-xs font-bold text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded flex-shrink-0">
                     #{idx + 1}
                   </span>
-                  <p className="font-extrabold text-xs text-neutral-900 leading-snug">{tour.title}</p>
+                  <p className="min-w-0 break-words font-extrabold text-xs text-neutral-900 leading-snug">{tour.title}</p>
                 </div>
                 <span className="font-extrabold text-xs text-brand-dark tabular-nums flex-shrink-0">
                   {settingsService.formatMoney(tour.revenue, settings)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-neutral-500 pl-8">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-neutral-500 pl-8">
                 <span>{tour.count} bookings • {tour.travelers} guests</span>
                 <span className="font-mono">Avg: {settingsService.formatMoney(tour.revenue / tour.count, settings)}</span>
               </div>
@@ -133,7 +119,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Desktop Table (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden 2xl:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-semibold">
@@ -141,7 +127,7 @@ export default function AnalyticsPage() {
                 <th className="pb-3 pr-4">Experience Title</th>
                 <th className="pb-3 pr-4">Bookings</th>
                 <th className="pb-3 pr-4">Travelers Hosted</th>
-                <th className="pb-3 pr-4">Total Revenue</th>
+                <th className="pb-3 pr-4">Booked Value</th>
                 <th className="pb-3 text-right">Average Booking</th>
               </tr>
             </thead>

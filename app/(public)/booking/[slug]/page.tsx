@@ -5,23 +5,16 @@ import type { Metadata } from "next";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { BookingWidget } from "@/components/tour-detail/BookingWidget";
 import { getTourDetailBySlug } from "@/lib/getTourDetailBySlug";
-import { mountJaliTourData } from "@/data/mountJaliTour";
-import { toursList } from "@/data/tours";
 
 interface BookingPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return [
-    { slug: mountJaliTourData.slug },
-    ...toursList.map((tour) => ({ slug: tour.slug })),
-  ];
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: BookingPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const tour = getTourDetailBySlug(slug);
+  const tour = await getTourDetailBySlug(slug);
 
   return {
     title: tour ? `Book ${tour.title} | Camp & Explore Kigali` : "Booking | Camp & Explore Kigali",
@@ -31,7 +24,7 @@ export async function generateMetadata({ params }: BookingPageProps): Promise<Me
 
 export default async function BookingPage({ params }: BookingPageProps) {
   const { slug } = await params;
-  const tour = getTourDetailBySlug(slug);
+  const tour = await getTourDetailBySlug(slug);
   if (!tour) notFound();
 
   return (
@@ -80,6 +73,7 @@ export default async function BookingPage({ params }: BookingPageProps) {
 
         <BookingWidget
           packageOption={tour.packageOptions[0]}
+          tourId={tour.id}
           tourTitle={tour.title}
           returnHref={`/tours/${tour.slug}`}
         />

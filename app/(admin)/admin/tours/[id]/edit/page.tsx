@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Save,
@@ -11,23 +11,31 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { tourService } from "@/lib/services/tourService";
+import { operatingData } from "@/lib/services/operatingData";
 import { TourDetail } from "@/types/tour";
+import { TourImageManager } from "@/components/admin/tours/TourImageManager";
 
 export default function TourEditPage() {
   const params = useParams();
-  const router = useRouter();
   const tourId = params.id as string;
 
   const [tour, setTour] = useState<TourDetail | null>(null);
   const [activeTab, setActiveTab] = useState<"basic" | "packages" | "itinerary" | "inclusions" | "faqs">("basic");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
-    const basic = tourService.getTourById(tourId);
-    if (basic) {
-      const full = tourService.getTourDetail(basic.slug);
-      setTour(full);
-    }
+    setActiveTab("basic");
+    let active = true;
+    void operatingData.getExperienceDetailById(tourId).then((record) => {
+      if (!active || !record) return;
+      const base = tourService.getTourDetail(record.tour.slug);
+      setTour({ ...base, ...record.tour, ...record.detail, currency: "RWF" } as TourDetail);
+    }).catch((error) => {
+      console.error("Could not load activity from Supabase:", error);
+      if (active) setSaveError("Could not load this activity. Check your admin access and try again.");
+    });
+    return () => { active = false; };
   }, [tourId]);
 
   if (!tour) {
@@ -38,10 +46,19 @@ export default function TourEditPage() {
     );
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const supportsItinerary = tour.slug === "hiking" || tour.slug === "camping";
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tour) return;
-    tourService.saveTourDetail(tour.slug, tour);
+    try {
+      await operatingData.saveExperience(tour, tour);
+    } catch (error) {
+      console.error("Could not save activity in Supabase:", error);
+      setSaveError("Changes could not be saved. Check your admin access and try again.");
+      return;
+    }
+    setSaveError("");
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2500);
   };
@@ -50,30 +67,34 @@ export default function TourEditPage() {
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
+        <div className="flex min-w-0 items-start space-x-3">
           <Link
             href="/admin/tours"
             className="p-2 rounded-xl bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-bold text-brand-primary uppercase tracking-wider block">
               Editing Experience
             </span>
-            <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 tracking-tight line-clamp-1">
+            <h2 className="break-words text-lg sm:text-xl font-extrabold text-neutral-900 tracking-tight line-clamp-2">
               {tour.title}
             </h2>
+            <p className="mt-1 text-xs leading-5 text-neutral-500">
+              Changes stay in this browser and are not published to the public site.
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
           {savedNotice && (
-            <span className="inline-flex items-center space-x-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 animate-in fade-in">
+            <span className="inline-flex min-h-10 items-center space-x-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 animate-in fade-in">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Saved Successfully</span>
             </span>
           )}
+          {saveError && <span role="alert" className="text-xs font-medium text-red-700">{saveError}</span>}
 
           <Link
             href={`/tours/${tour.slug}`}
@@ -96,18 +117,18 @@ export default function TourEditPage() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex items-center space-x-1 bg-neutral-100 p-1 rounded-xl max-w-fit overflow-x-auto">
+      <div className="flex w-full max-w-full touch-pan-x items-center space-x-1 bg-neutral-100 p-1 rounded-xl overflow-x-auto overscroll-x-contain">
         {[
           { id: "basic", label: "Basic Info & Pricing" },
           { id: "packages", label: `Packages (${tour.packageOptions?.length || 0})` },
           { id: "itinerary", label: `Itinerary (${tour.itinerary?.length || 0})` },
-          { id: "inclusions", label: "Inclusions & Meeting" },
+          { id: "inclusions", label: "Inclusions & Location" },
           { id: "faqs", label: `FAQs (${tour.faqs?.length || 0})` },
-        ].map((tab) => (
+        ].filter((tab) => tab.id !== "itinerary" || supportsItinerary).map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id as "basic" | "packages" | "itinerary" | "inclusions" | "faqs")}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
               activeTab === tab.id
                 ? "bg-white text-neutral-900 shadow-xs"
@@ -213,6 +234,11 @@ export default function TourEditPage() {
                 className="w-full text-xs sm:text-sm border border-neutral-300 rounded-xl p-2.5 outline-none focus:border-brand-primary font-medium leading-relaxed"
               />
             </div>
+
+            <TourImageManager
+              images={tour.images || []}
+              onChange={(images) => setTour({ ...tour, images, featuredImage: images[0] || "" })}
+            />
 
             {/* Badges Selector */}
             <div>
@@ -435,22 +461,22 @@ export default function TourEditPage() {
           </div>
         )}
 
-        {/* TAB 4: INCLUSIONS & MEETING POINT */}
+        {/* TAB 4: INCLUSIONS & LOCATION */}
         {activeTab === "inclusions" && (
           <div className="space-y-5">
             <div>
               <label className="text-xs font-bold text-neutral-700 block mb-1">
-                Meeting Point Name
+                Location Name
               </label>
               <input
                 type="text"
-                value={tour.departureDetails?.meetingPoint || "Camp & Explore Kigali Base Pavilion"}
+                value={tour.departureDetails?.locationName || "Camp & Explore Kigali Base Pavilion"}
                 onChange={(e) =>
                   setTour({
                     ...tour,
                     departureDetails: {
                       ...tour.departureDetails,
-                      meetingPoint: e.target.value,
+                      locationName: e.target.value,
                     },
                   })
                 }
@@ -460,17 +486,17 @@ export default function TourEditPage() {
 
             <div>
               <label className="text-xs font-bold text-neutral-700 block mb-1">
-                Meeting Address
+                Location Address
               </label>
               <input
                 type="text"
-                value={tour.departureDetails?.meetingAddress || "Mount Jali Road, Jali Sector, Gasabo District, Kigali"}
+                value={tour.departureDetails?.locationAddress || "Mount Jali Road, Jali Sector, Gasabo District, Kigali"}
                 onChange={(e) =>
                   setTour({
                     ...tour,
                     departureDetails: {
                       ...tour.departureDetails,
-                      meetingAddress: e.target.value,
+                      locationAddress: e.target.value,
                     },
                   })
                 }

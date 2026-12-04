@@ -61,9 +61,9 @@ export interface TourDetail extends Tour {
   inclusions: string[];
   exclusions: string[];
   departureDetails: {
-    meetingPoint: string;
-    meetingAddress: string;
-    pickupNotes: string;
+    locationName: string;
+    locationAddress: string;
+    arrivalNotes: string;
     returnDetails: string;
   };
   itinerary: ItineraryStop[];
@@ -74,32 +74,7 @@ export interface TourDetail extends Tour {
   cancellationPolicy: string;
 }
 
-export interface FilterState {
-  searchQuery: string;
-  category: string;
-  minPrice: number;
-  maxPrice: number;
-  duration: string[];
-  minRating: number;
-  freeCancellationOnly: boolean;
-  likelyToSellOutOnly: boolean;
-  sortBy: "featured" | "price-asc" | "price-desc" | "rating" | "duration";
-}
-
 export interface SpecialRequirements {
-  // Food allergies & dietary restrictions
-  dietaryRestrictions: string[];
-  otherDietaryOrAllergies?: string;
-
-  // Special needs & accessibility
-  accessibilityNeeds: string[];
-  otherSpecialNeeds?: string;
-
-  // Items to bring & preparations
-  itemsToBringOrPrepare: string[];
-  equipmentOrLuggageNotes?: string;
-
-  // Other relevant information or requests
   otherRequests?: string;
 }
 
@@ -131,7 +106,7 @@ export interface CustomerBooking {
     phone: string;
   };
 
-  // Special requirements captured for team review
+  // Optional additional details supplied with the booking form
   specialRequirements: SpecialRequirements;
 
   status: "confirmed" | "provisionally_held" | "completed" | "cancelled";

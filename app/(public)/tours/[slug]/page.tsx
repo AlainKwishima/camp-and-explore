@@ -1,15 +1,13 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { mountJaliTourData } from "@/data/mountJaliTour";
-import { toursList } from "@/data/tours";
 import { TourHeader } from "@/components/tour-detail/TourHeader";
 import { PhotoGallery } from "@/components/tour-detail/PhotoGallery";
 import { TourNavigationTabs } from "@/components/tour-detail/TourNavigationTabs";
 import { TourOverview } from "@/components/tour-detail/TourOverview";
 import { InclusionsExclusions } from "@/components/tour-detail/InclusionsExclusions";
 import { ItineraryTimeline } from "@/components/tour-detail/ItineraryTimeline";
-import { MeetingPickup } from "@/components/tour-detail/MeetingPickup";
+import { LocationDetails } from "@/components/tour-detail/LocationDetails";
 import { ReviewsSection } from "@/components/tour-detail/ReviewsSection";
 import { FaqAccordion } from "@/components/tour-detail/FaqAccordion";
 import { StickyMobileBar } from "@/components/tour-detail/StickyMobileBar";
@@ -19,34 +17,20 @@ interface TourPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return toursList.map((t) => ({ slug: t.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: TourPageProps): Promise<Metadata> {
   const { slug } = await params;
+  const currentTour = await getTourDetailBySlug(slug);
 
-  if (slug === "mount-jali-hiking") {
+  if (currentTour) {
     return {
-      title: `${mountJaliTourData.title} | Camp & Explore Kigali`,
-      description: mountJaliTourData.description,
+      title: `${currentTour.title} | Camp & Explore Kigali`,
+      description: currentTour.description,
       openGraph: {
-        title: mountJaliTourData.title,
-        description: mountJaliTourData.description,
-        images: [mountJaliTourData.featuredImage],
-      },
-    };
-  }
-
-  const basicTour = toursList.find((t) => t.slug === slug);
-  if (basicTour) {
-    return {
-      title: `${basicTour.title} | Camp & Explore Kigali`,
-      description: basicTour.description,
-      openGraph: {
-        title: basicTour.title,
-        description: basicTour.description,
-        images: [basicTour.featuredImage],
+        title: currentTour.title,
+        description: currentTour.description,
+        images: [currentTour.featuredImage],
       },
     };
   }
@@ -59,7 +43,7 @@ export async function generateMetadata({ params }: TourPageProps): Promise<Metad
 export default async function TourDetailPage({ params }: TourPageProps) {
   const { slug } = await params;
 
-  const tour = getTourDetailBySlug(slug);
+  const tour = await getTourDetailBySlug(slug);
   if (!tour) notFound();
 
   return (
@@ -72,7 +56,7 @@ export default async function TourDetailPage({ params }: TourPageProps) {
         <PhotoGallery images={tour.images} tourTitle={tour.title} />
 
         {/* Sticky Scroll Navigation Tabs */}
-        <TourNavigationTabs />
+        <TourNavigationTabs showItinerary={tour.itinerary.length > 0} />
 
         {/* Activity Details */}
         <div className="mx-auto mt-6 max-w-4xl space-y-2">
@@ -85,11 +69,10 @@ export default async function TourDetailPage({ params }: TourPageProps) {
             exclusions={tour.exclusions}
           />
 
-          {/* 3. Itinerary Timeline */}
-          <ItineraryTimeline stops={tour.itinerary} />
+          {tour.itinerary.length > 0 && <ItineraryTimeline stops={tour.itinerary} />}
 
-          {/* 4. Meeting & Pickup Details */}
-          <MeetingPickup departureDetails={tour.departureDetails} />
+          {/* 4. Activity Location */}
+          <LocationDetails departureDetails={tour.departureDetails} />
 
           {/* 5. Traveler Reviews & Breakdown */}
           <ReviewsSection

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { settingsService } from "@/lib/services/settingsService";
+import { staffUsersList } from "@/data/staffUsers";
 
 interface AdminSidebarProps {
   collapsed: boolean;
@@ -32,7 +33,18 @@ export function AdminSidebar({
   onCloseMobile,
 }: AdminSidebarProps) {
   const pathname = usePathname();
-  const activeStaff = settingsService.getActiveStaff();
+  const [activeStaff, setActiveStaff] = useState(staffUsersList[0]);
+
+  useEffect(() => {
+    const syncActiveStaff = () => setActiveStaff(settingsService.getActiveStaff());
+    syncActiveStaff();
+    window.addEventListener("active_staff_changed", syncActiveStaff);
+    window.addEventListener("admin_staff_updated", syncActiveStaff);
+    return () => {
+      window.removeEventListener("active_staff_changed", syncActiveStaff);
+      window.removeEventListener("admin_staff_updated", syncActiveStaff);
+    };
+  }, []);
 
   const navItems = [
     {
@@ -79,8 +91,8 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`bg-white border-r border-neutral-200/80 flex flex-col transition-all duration-200 h-screen sticky top-0 z-30 select-none max-w-full ${
-        collapsed ? "w-18" : "w-64"
+      className={`bg-white border-r border-neutral-200/80 flex flex-col transition-all duration-200 h-[100dvh] sticky top-0 z-30 select-none max-w-full ${
+        collapsed ? "w-[4.5rem]" : onCloseMobile ? "w-72 max-w-[90vw]" : "w-64"
       }`}
     >
       {/* Brand Header */}
@@ -98,6 +110,7 @@ export function AdminSidebar({
               src="/images/logo.jpg"
               alt="Camp & Explore Kigali"
               fill
+              sizes="32px"
               className="object-contain p-0.5"
             />
           </div>
@@ -118,8 +131,9 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="md:hidden p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors flex-shrink-0"
+            className="lg:hidden min-h-11 min-w-11 p-2.5 text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors flex-shrink-0"
             title="Close sidebar"
+            aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
           </button>
@@ -130,7 +144,7 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden md:flex p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors flex-shrink-0"
+            className="hidden lg:flex p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors flex-shrink-0"
             title="Collapse sidebar"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -140,7 +154,7 @@ export function AdminSidebar({
 
       {/* When collapsed, show expand button below header */}
       {collapsed && (
-        <div className="hidden md:flex justify-center py-2 border-b border-neutral-100">
+        <div className="hidden lg:flex justify-center py-2 border-b border-neutral-100">
           <button
             type="button"
             onClick={onToggleCollapse}
@@ -168,7 +182,7 @@ export function AdminSidebar({
               href={item.href}
               onClick={onCloseMobile}
               title={collapsed ? item.label : undefined}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all group ${
+              className={`flex min-h-11 lg:min-h-10 items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all group ${
                 isActive
                   ? "bg-brand-primary text-white shadow-xs"
                   : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"

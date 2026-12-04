@@ -11,7 +11,6 @@ interface ItineraryTimelineProps {
 
 export function ItineraryTimeline({ stops, itinerary }: ItineraryTimelineProps) {
   const stopsList = stops || itinerary || [];
-
   // Store expanded state per stop; first 3 open by default
   const [openStops, setOpenStops] = useState<Record<number, boolean>>({
     0: true,
@@ -20,6 +19,8 @@ export function ItineraryTimeline({ stops, itinerary }: ItineraryTimelineProps) 
     3: false,
     4: false,
   });
+
+  if (stopsList.length === 0) return null;
 
   const toggleStop = (index: number) => {
     setOpenStops((prev) => ({ ...prev, [index]: !prev[index] }));

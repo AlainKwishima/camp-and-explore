@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 
 export interface PlaceCardProps {
@@ -18,9 +19,12 @@ const PlaceCard = ({
     <div className="p-2 sm:p-4">
       <a href={href} className="block">
         <Card className="group relative h-[380px] sm:h-[400px] w-full gap-0 overflow-hidden rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-0 shadow-sm transition-all duration-300 hover:shadow-xl">
-          <img
+          <Image
             src={image}
             alt={title}
+            fill
+            sizes="(max-width: 639px) 100vw, 50vw"
+            unoptimized
             className="absolute inset-0 h-full w-full object-cover grayscale transition-all duration-300 ease-out group-hover:scale-[1.06] group-hover:grayscale-0"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />

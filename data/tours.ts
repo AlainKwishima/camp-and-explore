@@ -21,7 +21,7 @@ export const toursList: Tour[] = [
     badges: ["Badge of Excellence", "Top Rated"],
     categories: ["Adventure & Outdoors", "Hiking & Trails"],
     freeCancellation: true,
-    pickupAvailable: true,
+    pickupAvailable: false,
     description:
       "Explore Mount Jali on a guided trail adventure featuring pine forest walks, panoramic 360° viewpoints overlooking Kigali, and complimentary refreshments.",
     highlights: [

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { Tour } from "@/types/tour";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,9 +15,12 @@ export function TourCard({ tour }: TourCardProps) {
   return (
     <Link href={`/tours/${tour.slug}`} className="block group">
       <Card className="relative h-[300px] sm:h-[320px] w-full gap-0 overflow-hidden rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-0 shadow-sm transition-all duration-300 ease-out hover:shadow-xl">
-        <img
+        <Image
           src={tour.featuredImage}
           alt={tour.title}
+          fill
+          sizes="(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 33vw"
+          unoptimized
           className="absolute inset-0 h-full w-full object-cover transition-all duration-300 ease-out group-hover:scale-[1.06]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />

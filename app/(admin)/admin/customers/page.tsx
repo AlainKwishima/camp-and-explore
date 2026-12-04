@@ -7,25 +7,22 @@ import {
   Phone,
   Mail,
   MessageCircle,
-  Utensils,
-  Accessibility,
   Calendar,
-  Sparkles,
-  ShieldAlert,
+  Repeat2,
 } from "lucide-react";
-import { bookingService } from "@/lib/services/bookingService";
+import { operatingData } from "@/lib/services/operatingData";
 import { settingsService } from "@/lib/services/settingsService";
 import { CustomerProfile } from "@/types/admin";
 
 export default function GuestsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterType, setFilterType] = useState<"all" | "repeat" | "special_req">("all");
+  const [repeatOnly, setRepeatOnly] = useState(false);
   const [settings, setSettings] = useState(settingsService.getSettings());
   const [customerProfiles, setCustomerProfiles] = useState<CustomerProfile[]>([]);
 
   useEffect(() => {
     setSettings(settingsService.getSettings());
-    const bookings = bookingService.getAllBookings();
+    void operatingData.listBookings().then((bookings) => {
 
     // Group bookings by lead traveler email
     const profileMap = new Map<string, CustomerProfile>();
@@ -39,35 +36,28 @@ export default function GuestsPage() {
           email: b.leadTraveler.email,
           phone: b.leadTraveler.phone,
           totalBookings: 1,
-          totalSpend: b.totalPrice,
+          totalSpend: b.paymentStatus === "paid" && b.status !== "cancelled" ? b.totalPrice : 0,
           firstBookedAt: b.createdAt,
           lastBookedAt: b.departureDate,
-          dietaryFlags: b.specialRequirements.dietaryRestrictions.filter(
-            (d) => d !== "No Dietary Restrictions"
-          ),
-          accessibilityFlags: b.specialRequirements.accessibilityNeeds.filter(
-            (a) => a !== "No Special Needs"
-          ),
+          requestNotes: b.specialRequirements.otherRequests?.trim()
+            ? [b.specialRequirements.otherRequests.trim()]
+            : [],
         });
       } else {
         const p = profileMap.get(email)!;
         p.totalBookings += 1;
-        p.totalSpend += b.totalPrice;
+        if (b.paymentStatus === "paid" && b.status !== "cancelled") p.totalSpend += b.totalPrice;
         if (b.departureDate > p.lastBookedAt) p.lastBookedAt = b.departureDate;
-        b.specialRequirements.dietaryRestrictions.forEach((d) => {
-          if (d !== "No Dietary Restrictions" && !p.dietaryFlags.includes(d)) {
-            p.dietaryFlags.push(d);
-          }
-        });
-        b.specialRequirements.accessibilityNeeds.forEach((a) => {
-          if (a !== "No Special Needs" && !p.accessibilityFlags.includes(a)) {
-            p.accessibilityFlags.push(a);
-          }
-        });
+        const requestNote = b.specialRequirements.otherRequests?.trim();
+        if (requestNote && !p.requestNotes.includes(requestNote)) p.requestNotes.push(requestNote);
       }
     }
 
-    setCustomerProfiles(Array.from(profileMap.values()));
+      setCustomerProfiles(Array.from(profileMap.values()));
+    }).catch((error) => {
+      console.error("Could not load guest bookings from Supabase:", error);
+      setCustomerProfiles([]);
+    });
   }, []);
 
   // Filtered guest list
@@ -80,35 +70,25 @@ export default function GuestsPage() {
         const matchesEmail = g.email.toLowerCase().includes(q);
         const matchesPhone = g.phone.toLowerCase().includes(q);
         const matchesId = g.id.toLowerCase().includes(q);
-        if (!matchesName && !matchesEmail && !matchesPhone && !matchesId) return false;
+        const matchesRequest = g.requestNotes.some((note) => note.toLowerCase().includes(q));
+        if (!matchesName && !matchesEmail && !matchesPhone && !matchesId && !matchesRequest) return false;
       }
 
-      // Filter pills
-      if (filterType === "repeat" && g.totalBookings < 2) return false;
-      if (filterType === "special_req" && g.dietaryFlags.length === 0 && g.accessibilityFlags.length === 0) {
-        return false;
-      }
+      if (repeatOnly && g.totalBookings < 2) return false;
 
       return true;
     });
-  }, [customerProfiles, searchQuery, filterType]);
+  }, [customerProfiles, searchQuery, repeatOnly]);
 
   const repeatGuests = customerProfiles.filter((g) => g.totalBookings > 1).length;
-  const flaggedGuestsCount = customerProfiles.filter(
-    (g) => g.dietaryFlags.length > 0 || g.accessibilityFlags.length > 0
-  ).length;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2.5">
-            <Users className="w-6 h-6 text-brand-primary" />
-            <span>Guests Directory</span>
-          </h2>
           <p className="text-xs text-neutral-500 mt-1">
-            Manage traveler contact history, bookings, and special requirements.
+            Review guest contact details, booking history, and requests.
           </p>
         </div>
       </div>
@@ -130,38 +110,16 @@ export default function GuestsPage() {
           <div className="flex flex-wrap items-center gap-1.5 pb-1 sm:pb-0">
             <button
               type="button"
-              onClick={() => setFilterType("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all ${
-                filterType === "all"
-                  ? "bg-neutral-900 text-white shadow-xs"
-                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-              }`}
-            >
-              All ({customerProfiles.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("repeat")}
+              onClick={() => setRepeatOnly(!repeatOnly)}
               className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all ${
-                filterType === "repeat"
+                repeatOnly
                   ? "bg-brand-primary text-white shadow-xs"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
               }`}
+              aria-pressed={repeatOnly}
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Repeat ({repeatGuests})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("special_req")}
-              className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all ${
-                filterType === "special_req"
-                  ? "bg-amber-600 text-white shadow-xs"
-                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-              }`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Flagged ({flaggedGuestsCount})</span>
+              <Repeat2 className="w-3.5 h-3.5" />
+              <span>Repeat guests · {repeatGuests}</span>
             </button>
           </div>
         </div>
@@ -170,7 +128,7 @@ export default function GuestsPage() {
       {/* Guests Table Container */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl shadow-xs overflow-hidden">
         {/* Mobile Guest Cards View (< md) */}
-        <div className="block md:hidden divide-y divide-neutral-100 p-3 sm:p-4 space-y-3">
+        <div className="block lg:hidden divide-y divide-neutral-100 p-3 sm:p-4 space-y-3">
           {filteredGuests.length === 0 ? (
             <div className="py-12 text-center text-neutral-400">
               <Users className="w-8 h-8 text-neutral-300 mx-auto mb-2" />
@@ -180,13 +138,13 @@ export default function GuestsPage() {
           ) : (
             filteredGuests.map((g) => {
               const cleanPhone = g.phone.replace(/[^0-9]/g, "");
-              const hasFlags = g.dietaryFlags.length > 0 || g.accessibilityFlags.length > 0;
+              const hasRequests = g.requestNotes.length > 0;
 
               return (
                 <div key={g.id} className="pt-3 first:pt-0 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="font-extrabold text-neutral-900 text-sm leading-tight">{g.name}</h4>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="break-words font-extrabold text-neutral-900 text-sm leading-tight">{g.name}</h4>
                       <p className="text-[11px] text-neutral-400 font-mono mt-0.5">{g.id}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
@@ -198,7 +156,7 @@ export default function GuestsPage() {
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                           : "bg-neutral-100 text-neutral-600"
                       }`}>
-                        {g.totalBookings} tour{g.totalBookings > 1 ? "s" : ""}
+                        {g.totalBookings} booking{g.totalBookings > 1 ? "s" : ""}
                       </span>
                     </div>
                   </div>
@@ -214,27 +172,8 @@ export default function GuestsPage() {
                     </a>
                   </div>
 
-                  {hasFlags && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {g.dietaryFlags.map((d) => (
-                        <span
-                          key={d}
-                          className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                        >
-                          <Utensils className="w-2.5 h-2.5 flex-shrink-0" />
-                          <span>{d}</span>
-                        </span>
-                      ))}
-                      {g.accessibilityFlags.map((a) => (
-                        <span
-                          key={a}
-                          className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200"
-                        >
-                          <Accessibility className="w-2.5 h-2.5 flex-shrink-0" />
-                          <span>{a}</span>
-                        </span>
-                      ))}
-                    </div>
+                  {hasRequests && (
+                    <p className="text-[11px] text-neutral-600 line-clamp-2" title={g.requestNotes.join(" · ")}>{g.requestNotes.join(" · ")}</p>
                   )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-xs">
@@ -260,16 +199,16 @@ export default function GuestsPage() {
         </div>
 
         {/* Desktop Master Table View (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full min-w-[980px] text-left text-xs">
             <thead>
               <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Guest</th>
                 <th className="py-3 px-4">Contact</th>
-                <th className="py-3 px-4">Tours</th>
-                <th className="py-3 px-4">Total Spend</th>
+                <th className="py-3 px-4">Bookings</th>
+                <th className="py-3 px-4">Paid Booking Value</th>
                 <th className="py-3 px-4">Last Booking</th>
-                <th className="py-3 px-4">Special Notes</th>
+                <th className="py-3 px-4">Guest requests</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -285,7 +224,7 @@ export default function GuestsPage() {
               ) : (
                 filteredGuests.map((g) => {
                   const cleanPhone = g.phone.replace(/[^0-9]/g, "");
-                  const hasFlags = g.dietaryFlags.length > 0 || g.accessibilityFlags.length > 0;
+                  const hasRequests = g.requestNotes.length > 0;
 
                   return (
                     <tr key={g.id} className="hover:bg-neutral-50/80 transition-colors">
@@ -313,7 +252,7 @@ export default function GuestsPage() {
                         </a>
                       </td>
 
-                      {/* Tours Count */}
+                      {/* Booking Count */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold ${
@@ -322,11 +261,11 @@ export default function GuestsPage() {
                               : "bg-neutral-100 text-neutral-700"
                           }`}
                         >
-                          {g.totalBookings} tour{g.totalBookings > 1 ? "s" : ""}
+                          {g.totalBookings} booking{g.totalBookings > 1 ? "s" : ""}
                         </span>
                       </td>
 
-                      {/* Lifetime Spend */}
+                      {/* Recorded paid booking value */}
                       <td className="py-3.5 px-4 whitespace-nowrap font-extrabold text-neutral-900 tabular-nums">
                         {settingsService.formatMoney(g.totalSpend, settings)}
                       </td>
@@ -339,29 +278,10 @@ export default function GuestsPage() {
                         </div>
                       </td>
 
-                      {/* Dietary / Accessibility Flags */}
+                      {/* Additional booking requests */}
                       <td className="py-3.5 px-4 max-w-[240px]">
-                        {hasFlags ? (
-                          <div className="flex flex-wrap gap-1">
-                            {g.dietaryFlags.map((d) => (
-                              <span
-                                key={d}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                              >
-                                <Utensils className="w-2.5 h-2.5 flex-shrink-0" />
-                                <span>{d}</span>
-                              </span>
-                            ))}
-                            {g.accessibilityFlags.map((a) => (
-                              <span
-                                key={a}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200"
-                              >
-                                <Accessibility className="w-2.5 h-2.5 flex-shrink-0" />
-                                <span>{a}</span>
-                              </span>
-                            ))}
-                          </div>
+                        {hasRequests ? (
+                          <p className="text-[11px] text-neutral-600 line-clamp-2" title={g.requestNotes.join(" · ")}>{g.requestNotes.join(" · ")}</p>
                         ) : (
                           <span className="text-neutral-400 text-[11px]">None</span>
                         )}

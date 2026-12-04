@@ -6,32 +6,33 @@ import {
   Calendar,
   Users,
   Coins,
-  AlertTriangle,
   Compass,
   ArrowRight,
-  Clock,
-  CheckCircle2,
-  Phone,
   MessageCircle,
   Eye,
 } from "lucide-react";
-import { bookingService } from "@/lib/services/bookingService";
+import { operatingData } from "@/lib/services/operatingData";
 import { operationsService } from "@/lib/services/operationsService";
 import { settingsService } from "@/lib/services/settingsService";
 import { AdminBooking } from "@/types/admin";
 import { MetricCard } from "@/components/admin/ui/MetricCard";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
-import { SpecialReqBadge } from "@/components/admin/ui/SpecialReqBadge";
 import { BookingDetailDrawer } from "@/components/admin/bookings/BookingDetailDrawer";
+import { bookingHasRequests } from "@/lib/admin/bookingRequests";
+import { toLocalDateInputValue } from "@/lib/admin/dates";
 
 export default function AdminDashboardPage() {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [settings, setSettings] = useState(settingsService.getSettings());
   const [selectedBooking, setSelectedBooking] = useState<AdminBooking | null>(null);
 
-  const loadData = () => {
-    const list = bookingService.getAllBookings();
-    setBookings(list);
+  const loadData = async () => {
+    try {
+      setBookings(await operatingData.listBookings());
+    } catch (error) {
+      console.error("Could not load bookings from Supabase:", error);
+      setBookings([]);
+    }
     setSettings(settingsService.getSettings());
   };
 
@@ -51,40 +52,34 @@ export default function AdminDashboardPage() {
   const totalTravelers = activeBookings.reduce((sum, b) => sum + b.totalTravelers, 0);
   const provisionalHolds = bookings.filter((b) => b.status === "provisionally_held");
 
-  // Critical alerts count
+  // Requests still awaiting staff review.
   const urgentAlerts = bookings.filter(
     (b) =>
       b.status !== "cancelled" &&
       !b.specialReqAcknowledged &&
-      (b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-        Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-        b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-        Boolean(b.specialRequirements.otherSpecialNeeds))
+      bookingHasRequests(b)
   );
 
   // Today departures
-  const todayStr = "2026-11-21";
-  const todayDepartures = operationsService.getDailyDepartureSlots(todayStr);
+  const todayStr = toLocalDateInputValue(new Date());
+  const todayDepartures = operationsService.getDailyDepartureSlots(todayStr, bookings);
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
       {/* KPI Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         <MetricCard
           title="Active Bookings"
           value={activeBookings.length}
           subtitle={`${provisionalHolds.length} awaiting confirmation`}
           icon={<Calendar className="w-5 h-5" />}
-          trend={{ value: "+18%", isPositive: true }}
-          onClick={() => {}}
         />
 
         <MetricCard
-          title="Total Revenue"
+          title="Booked Value"
           value={settingsService.formatMoney(totalRevenue, settings)}
-          subtitle={`Currency: ${settings.currency}`}
+          subtitle="Non-cancelled bookings"
           icon={<Coins className="w-5 h-5" />}
-          trend={{ value: "+24%", isPositive: true }}
         />
 
         <MetricCard
@@ -92,15 +87,13 @@ export default function AdminDashboardPage() {
           value={totalTravelers}
           subtitle="Adults & children"
           icon={<Users className="w-5 h-5" />}
-          trend={{ value: "+12%", isPositive: true }}
         />
 
         <MetricCard
-          title="Safety & Dietary Alerts"
+          title="Requests to Review"
           value={urgentAlerts.length}
-          subtitle={urgentAlerts.length > 0 ? "Requires review" : "Cleared"}
-          icon={<AlertTriangle className="w-5 h-5" />}
-          highlightAlert={urgentAlerts.length > 0}
+          subtitle={urgentAlerts.length > 0 ? "Requires review" : "No pending requests"}
+          icon={<MessageCircle className="w-5 h-5" />}
         />
       </div>
 
@@ -110,10 +103,10 @@ export default function AdminDashboardPage() {
           <div>
             <h3 className="font-bold text-sm sm:text-base text-neutral-900 tracking-tight flex items-center space-x-2">
               <Compass className="w-4 h-4 text-brand-primary" />
-              <span>Today's Departures</span>
+              <span>Today&apos;s Departures</span>
             </h3>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Manifest for today ({todayStr})
+              Manifest for today ({new Date(`${todayStr}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })})
             </p>
           </div>
           <Link
@@ -200,12 +193,9 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Mobile Feed View (< md) */}
-        <div className="block md:hidden space-y-3">
+        <div className="block 2xl:hidden space-y-3">
           {bookings.slice(0, 5).map((b) => {
-            const hasFlags =
-              b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-              Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-              b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs");
+            const hasRequests = bookingHasRequests(b);
 
             const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
@@ -234,15 +224,15 @@ export default function AdminDashboardPage() {
                   <span className="text-neutral-400"> • {b.departureDate} at {b.departureTime}</span>
                 </div>
 
-                {hasFlags && (
+                {hasRequests && (
                   <div className="pt-1">
                     <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold ${
                       b.specialReqAcknowledged
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-red-100 text-red-800 border border-red-200"
+                        ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
+                        : "bg-amber-50 text-amber-800 border border-amber-200"
                     }`}>
-                      <AlertTriangle className="w-3 h-3" />
-                      <span>{b.specialReqAcknowledged ? "Cleared" : "Flagged"}</span>
+                      <MessageCircle className="w-3 h-3" />
+                      <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
                     </span>
                   </div>
                 )}
@@ -273,7 +263,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Desktop Table View (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden 2xl:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider font-semibold">
@@ -283,16 +273,13 @@ export default function AdminDashboardPage() {
                 <th className="pb-3 pr-4">Travelers</th>
                 <th className="pb-3 pr-4">Amount</th>
                 <th className="pb-3 pr-4">Status</th>
-                <th className="pb-3 pr-4">Special Req</th>
+                <th className="pb-3 pr-4">Guest requests</th>
                 <th className="pb-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
               {bookings.slice(0, 5).map((b) => {
-                const hasFlags =
-                  b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-                  Boolean(b.specialRequirements.otherDietaryOrAllergies) ||
-                  b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs");
+                const hasRequests = bookingHasRequests(b);
 
                 const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
@@ -323,14 +310,14 @@ export default function AdminDashboardPage() {
                       <StatusBadge status={b.status} type="booking" />
                     </td>
                     <td className="py-3.5 pr-4 whitespace-nowrap">
-                      {hasFlags ? (
+                      {hasRequests ? (
                         <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                           b.specialReqAcknowledged
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-red-100 text-red-800 border border-red-200"
+                            ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
+                            : "bg-amber-50 text-amber-800 border border-amber-200"
                         }`}>
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>{b.specialReqAcknowledged ? "Cleared" : "Flagged"}</span>
+                          <MessageCircle className="w-3 h-3" />
+                          <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
                         </span>
                       ) : (
                         <span className="text-neutral-400 text-[11px]">None</span>

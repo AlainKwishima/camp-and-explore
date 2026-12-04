@@ -92,65 +92,20 @@ export default function ReviewsModerationPage() {
     return true;
   });
 
-  const totalReviews = reviews.length;
-  const averageRating = totalReviews > 0
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews).toFixed(1)
-    : "5.0";
-  const featuredCount = reviews.filter((r) => r.isFeatured).length;
-  const responseRate = totalReviews > 0
-    ? Math.round((reviews.filter((r) => !!r.staffResponse).length / totalReviews) * 100)
-    : 100;
-
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2">
-            <Star className="w-6 h-6 text-brand-gold fill-brand-gold" />
-            <span>Traveler Reviews</span>
-          </h2>
           <p className="text-xs text-neutral-500 mt-1">
-            Monitor guest testimonials, feature highlights, and publish responses.
+            Review sample testimonials and preview feature or reply changes.
           </p>
         </div>
       </div>
 
-      {/* 4 Top KPI Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Total Reviews</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {totalReviews}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">All submissions</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Average Rating</p>
-          <p className="text-2xl font-extrabold text-brand-gold tracking-tight mt-1 tabular-nums flex items-baseline space-x-1">
-            <span>{averageRating}</span>
-            <span className="text-xs text-neutral-400 font-semibold">/ 5.0</span>
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Overall score</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Featured</p>
-          <p className="text-2xl font-extrabold text-emerald-700 tracking-tight mt-1 tabular-nums">
-            {featuredCount}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Public highlights</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Response Rate</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {responseRate}%
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Replies published</p>
-        </div>
-      </div>
+      <p className="text-xs leading-5 text-neutral-500">
+        These sample reviews and moderation changes are not saved or published to the public site.
+      </p>
 
       {/* Filter Row */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -193,8 +148,8 @@ export default function ReviewsModerationPage() {
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-neutral-100">
               <div>
-                <div className="flex items-center space-x-2">
-                  <span className="font-extrabold text-sm sm:text-base text-neutral-900">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="break-words font-extrabold text-sm sm:text-base text-neutral-900">
                     {rev.author}
                   </span>
                   {rev.location && (

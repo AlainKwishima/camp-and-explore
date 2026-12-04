@@ -5,7 +5,7 @@ export const PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     id: "manage_bookings",
     label: "Bookings & Safety Dossiers",
     category: "Operations",
-    description: "Create, confirm, cancel reservations, manage deposit statuses, and review dietary/allergy flags.",
+    description: "Create, confirm, and cancel reservations, manage payment statuses, and review guest requests.",
   },
   {
     id: "manage_departures",
@@ -23,7 +23,7 @@ export const PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     id: "view_guests",
     label: "Guests CRM & History",
     category: "Content & CRM",
-    description: "Access traveler directory, lifetime spend stats, dietary precautions, and WhatsApp contact links.",
+    description: "Access the traveler directory, booking history, guest requests, and WhatsApp contact links.",
   },
   {
     id: "moderate_reviews",

@@ -1,256 +1,157 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import Image from "next/image";
-import {
-  Layers,
-  Plus,
-  Search,
-  Star,
-  Clock,
-  Edit3,
-  ExternalLink,
-} from "lucide-react";
-import { tourService } from "@/lib/services/tourService";
-import { settingsService } from "@/lib/services/settingsService";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Edit3, ExternalLink, Plus, Search } from "lucide-react";
+import { operatingData } from "@/lib/services/operatingData";
 import { Tour } from "@/types/tour";
 
-export default function ToursManagementPage() {
+export default function ToursAdminPage() {
   const [tours, setTours] = useState<Tour[]>([]);
-  const [settings, setSettings] = useState(settingsService.getSettings());
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-
-  const loadTours = () => {
-    setTours(tourService.getAllTours());
-    setSettings(settingsService.getSettings());
-  };
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    loadTours();
-    window.addEventListener("admin_tours_updated", loadTours);
-    window.addEventListener("admin_settings_updated", loadTours);
+    const refresh = () => {
+      void operatingData.listExperiences().then(setTours).catch((error) => {
+        console.error("Could not load activities from Supabase:", error);
+        setTours([]);
+      });
+    };
+    refresh();
+    window.addEventListener("admin_tours_updated", refresh);
+    window.addEventListener("storage", refresh);
     return () => {
-      window.removeEventListener("admin_tours_updated", loadTours);
-      window.removeEventListener("admin_settings_updated", loadTours);
+      window.removeEventListener("admin_tours_updated", refresh);
+      window.removeEventListener("storage", refresh);
     };
   }, []);
 
-  const filteredTours = tours.filter((t) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      if (!t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) {
-        return false;
-      }
-    }
-    if (selectedCategory !== "all" && !t.categories.includes(selectedCategory)) {
-      return false;
-    }
-    return true;
-  });
-
-  const categories = [
-    "Adventure & Outdoors",
-    "Home Host & Culture",
-    "Agro-Tourism",
-    "Hiking & Trails",
-  ];
+  const filteredTours = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return [...tours]
+      .filter((tour) => {
+        if (!normalizedQuery) return true;
+        return [tour.title, tour.description, tour.location, ...tour.categories]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      })
+      .sort((a, b) => {
+        if (a.slug === "mount-jali-hiking") return -1;
+        if (b.slug === "mount-jali-hiking") return 1;
+        return b.reviewCount - a.reviewCount;
+      });
+  }, [query, tours]);
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <main className="mx-auto w-full max-w-[1440px] space-y-6 pb-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2">
-            <Layers className="w-6 h-6 text-brand-primary" />
-            <span>Experience Catalog</span>
-          </h2>
-          <p className="text-xs text-neutral-500 mt-1">
-            Manage experience catalog, pricing tiers, and availability.
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+            Website content
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+            Experience Catalog
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
+            Browse the experiences shown on the public website and manage their details.
           </p>
         </div>
-
         <Link
           href="/admin/tours/new"
-          className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-primary hover:bg-brand-hover text-white transition-colors shadow-xs whitespace-nowrap flex-shrink-0 self-start sm:self-auto"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add Experience</span>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add experience
         </Link>
+      </header>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <label className="relative block w-full sm:max-w-sm">
+          <span className="sr-only">Search activities</span>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search activities"
+            className="min-h-11 w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
+          />
+        </label>
+        <p className="text-sm text-neutral-500" aria-live="polite">
+          Showing <span className="font-semibold text-neutral-800">{filteredTours.length}</span> of {tours.length} activities
+        </p>
       </div>
 
-      {/* 4 Top KPI Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Total Experiences</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {tours.length}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">All activities</p>
-        </div>
+      <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-600">
+        Catalog changes are saved to the shared operating database.
+      </p>
 
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Active & Bookable</p>
-          <p className="text-2xl font-extrabold text-emerald-700 tracking-tight mt-1 tabular-nums">
-            {tours.length}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Published live</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Activity Pillars</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {categories.length}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Active categories</p>
-        </div>
-
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Average Base Price</p>
-          <p className="text-2xl font-extrabold text-neutral-900 tracking-tight mt-1 tabular-nums">
-            {settingsService.formatMoney(tours.length > 0 ? tours.reduce((s, t) => s + t.price, 0) / tours.length : 0, settings)}
-          </p>
-          <p className="text-[11px] text-neutral-400 mt-0.5">Per person</p>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search experiences by title or keyword..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-neutral-50 hover:bg-neutral-100/60 focus:bg-white border border-neutral-300 focus:border-brand-primary rounded-xl outline-none transition-all placeholder:text-neutral-400"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 pb-1 sm:pb-0">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all ${
-                selectedCategory === "all"
-                  ? "bg-neutral-900 text-white shadow-xs"
-                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-              }`}
-            >
-              All ({tours.length})
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex-shrink-0 transition-all ${
-                  selectedCategory === cat
-                    ? "bg-neutral-900 text-white shadow-xs"
-                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Tours Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredTours.map((tour) => {
-          return (
-            <div
+      {filteredTours.length > 0 ? (
+        <section aria-label="Activities" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-6">
+          {filteredTours.map((tour) => (
+            <article
               key={tour.id}
-              className="bg-white border border-neutral-200/90 rounded-2xl overflow-hidden shadow-xs hover:shadow-cardHover transition-all flex flex-col group"
+              className="group overflow-hidden rounded-xl border border-neutral-200 bg-white transition-shadow hover:shadow-md"
             >
-              {/* Tour Image with Badges */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100">
+              <Link
+                href={`/tours/${tour.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative block aspect-[4/3] overflow-hidden bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
+                aria-label={`View ${tour.title} on the public website`}
+              >
                 <Image
-                  src={tour.featuredImage}
+                  src={tour.featuredImage || "/images/tours/mount-jali-hiking.jpg"}
                   alt={tour.title}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  unoptimized
+                  sizes="(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 33vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10">
-                  {tour.badges.map((b) => (
-                    <span
-                      key={b}
-                      className="bg-neutral-900/85 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs"
-                    >
-                      {b}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-neutral-500 font-semibold">
-                    <span className="text-brand-primary">{tour.categories[0]}</span>
-                    <span className="flex items-center space-x-1">
-                      <Star className="w-3.5 h-3.5 fill-brand-gold text-brand-gold" />
-                      <span className="font-bold text-neutral-900">{tour.rating}</span>
-                      <span>({tour.reviewCount})</span>
-                    </span>
-                  </div>
-
-                  <h3 className="font-extrabold text-sm text-neutral-900 leading-snug line-clamp-2">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                  <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
                     {tour.title}
-                  </h3>
-
-                  <p className="text-xs text-neutral-500 line-clamp-2 leading-relaxed">
+                  </h2>
+                  <p className="mt-1 line-clamp-2 max-w-xl text-sm leading-5 text-white/85">
                     {tour.description}
                   </p>
                 </div>
+              </Link>
 
-                <div className="pt-3 border-t border-neutral-100 space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <div>
-                      <span className="text-[11px] text-neutral-400 block">Base Price</span>
-                      <span className="font-extrabold text-base text-neutral-900 tabular-nums">
-                        {settingsService.formatMoney(tour.price, settings)}
-                      </span>
-                    </div>
-
-                    <div className="text-right">
-                      <span className="text-[11px] text-neutral-400 block">Duration</span>
-                      <span className="text-xs font-bold text-neutral-700 flex items-center space-x-1 justify-end">
-                        <Clock className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>{tour.duration}</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <Link
-                      href={`/tours/${tour.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center space-x-1 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition-colors whitespace-nowrap flex-shrink-0"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>View Live</span>
-                    </Link>
-
-                    <Link
-                      href={`/admin/tours/${tour.id}/edit`}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-800 text-white transition-colors shadow-xs whitespace-nowrap flex-shrink-0"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </Link>
-                  </div>
-                </div>
+              <div className="flex gap-2 p-3 sm:p-4">
+                  <Link
+                    href={`/tours/${tour.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-neutral-300 px-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    View live
+                  </Link>
+                  <Link
+                    href={`/admin/tours/${tour.id}/edit`}
+                    className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-2 text-sm font-medium text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-700 focus-visible:ring-offset-2"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+            </article>
+          ))}
+        </section>
+      ) : (
+        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-14 text-center">
+          <h2 className="text-base font-semibold text-neutral-900">No activities found</h2>
+          <p className="mt-1 text-sm text-neutral-500">Try another search or add a new experience.</p>
+        </div>
+      )}
+    </main>
   );
 }

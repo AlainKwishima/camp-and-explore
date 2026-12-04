@@ -1,76 +1,78 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Compass,
+  Calendar,
+  Users,
   UserCheck,
   Printer,
-  AlertTriangle,
   MessageCircle,
-  Utensils,
-  Accessibility,
 } from "lucide-react";
 import { operationsService } from "@/lib/services/operationsService";
-import { bookingService } from "@/lib/services/bookingService";
+import { operatingData } from "@/lib/services/operatingData";
 import { DailyDepartureSlot, AdminBooking, CheckInStatus } from "@/types/admin";
 import { BookingDetailDrawer } from "@/components/admin/bookings/BookingDetailDrawer";
+import { bookingRequestPreview } from "@/lib/admin/bookingRequests";
+import { addDaysToDateInputValue, formatDateInputLabel, toLocalDateInputValue } from "@/lib/admin/dates";
+import { MetricCard } from "@/components/admin/ui/MetricCard";
 
 export default function DeparturesManagementPage() {
-  const [selectedDate, setSelectedDate] = useState("2026-11-21");
+  const [selectedDate, setSelectedDate] = useState(() => toLocalDateInputValue(new Date()));
   const [slots, setSlots] = useState<DailyDepartureSlot[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<AdminBooking | null>(null);
   const guides = operationsService.getAllGuides();
+  const today = toLocalDateInputValue(new Date());
+  const tomorrow = addDaysToDateInputValue(today, 1);
 
-  const loadSlots = () => {
-    setSlots(operationsService.getDailyDepartureSlots(selectedDate));
-  };
+  const loadSlots = useCallback(async () => {
+    try {
+      const bookings = await operatingData.listBookings();
+      setSlots(operationsService.getDailyDepartureSlots(selectedDate, bookings));
+    } catch (error) {
+      console.error("Could not load departures from Supabase:", error);
+      setSlots([]);
+    }
+  }, [selectedDate]);
 
   useEffect(() => {
     loadSlots();
     window.addEventListener("admin_bookings_updated", loadSlots);
     return () => window.removeEventListener("admin_bookings_updated", loadSlots);
-  }, [selectedDate]);
+  }, [loadSlots]);
 
-  const handleGuideAssign = (slot: DailyDepartureSlot, guideId: string) => {
+  const handleGuideAssign = async (slot: DailyDepartureSlot, guideId: string) => {
     const found = guides.find((g) => g.id === guideId);
     const guideName = found ? found.name : "";
-    for (const b of slot.bookings) {
-      bookingService.assignGuide(b.id, guideId, guideName);
-    }
-    loadSlots();
+    await Promise.all(slot.bookings.map((booking) => operatingData.updateBooking(booking.id, { assignedGuideId: guideId, assignedGuideName: guideName })));
+    await loadSlots();
   };
 
-  const handleCheckInToggle = (bookingId: string, newStatus: CheckInStatus) => {
-    bookingService.updateCheckInStatus(bookingId, newStatus);
-    loadSlots();
+  const handleCheckInToggle = async (bookingId: string, newStatus: CheckInStatus) => {
+    await operatingData.updateBooking(bookingId, { checkInStatus: newStatus });
+    await loadSlots();
   };
 
   const totalDepartures = slots.length;
   const totalGuests = slots.reduce((sum, s) => sum + s.totalTravelers, 0);
   const unassignedSlots = slots.filter((s) => !s.assignedGuideId).length;
-  const flaggedSlots = slots.filter((s) => s.specialFlagsCount > 0).length;
+  const requestSlots = slots.filter((s) => s.requestCount > 0).length;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
       {/* Page Header & Date Presets */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight flex items-center space-x-2">
-            <Compass className="w-6 h-6 text-brand-primary" />
-            <span>Daily Departures & Guide Dispatch</span>
-          </h2>
           <p className="text-xs text-neutral-500 mt-1">
-            Dispatch guides, track guest arrivals, and review safety notes.
+            Assign guides, track arrivals, and review guest notes.
           </p>
         </div>
 
         {/* Date Selector */}
         <div className="flex flex-wrap items-center gap-2 self-start md:self-auto max-w-full pb-1 sm:pb-0">
           {[
-            { label: "Today (Nov 21)", date: "2026-11-21" },
-            { label: "Tomorrow (Nov 22)", date: "2026-11-22" },
-            { label: "Nov 25", date: "2026-11-25" },
-            { label: "Nov 27", date: "2026-11-27" },
+            { label: "Today", date: today },
+            { label: "Tomorrow", date: tomorrow },
           ].map((preset) => (
             <button
               key={preset.date}
@@ -105,48 +107,34 @@ export default function DeparturesManagementPage() {
       </div>
 
       {/* Date Operational Summary KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Scheduled Departures
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-neutral-900 tabular-nums mt-1 block">
-            {totalDepartures} Tours
-          </span>
-          <span className="text-xs text-neutral-400 mt-0.5 block">{selectedDate}</span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <MetricCard
+          title="Scheduled Departures"
+          value={`${totalDepartures} Tours`}
+          subtitle={formatDateInputLabel(selectedDate)}
+          icon={<Calendar className="w-5 h-5" />}
+        />
 
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Total Travelers
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-neutral-900 tabular-nums mt-1 block">
-            {totalGuests} Guests
-          </span>
-          <span className="text-xs text-brand-primary font-semibold mt-0.5 block">All departures</span>
-        </div>
+        <MetricCard
+          title="Total Travelers"
+          value={`${totalGuests} Guests`}
+          subtitle="Across all departures"
+          icon={<Users className="w-5 h-5" />}
+        />
 
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Guide Allocation
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-neutral-900 tabular-nums mt-1 block">
-            {totalDepartures - unassignedSlots}/{totalDepartures}
-          </span>
-          <span className={`text-xs font-semibold mt-0.5 block ${unassignedSlots > 0 ? "text-amber-600" : "text-emerald-600"}`}>
-            {unassignedSlots > 0 ? `${unassignedSlots} unassigned` : "All assigned"}
-          </span>
-        </div>
+        <MetricCard
+          title="Guide Allocation"
+          value={`${totalDepartures - unassignedSlots}/${totalDepartures}`}
+          subtitle={unassignedSlots > 0 ? `${unassignedSlots} guides unassigned` : "All guides assigned"}
+          icon={<UserCheck className="w-5 h-5" />}
+        />
 
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Safety / Dietary Flags
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-neutral-900 tabular-nums mt-1 block">
-            {flaggedSlots}
-          </span>
-          <span className="text-xs text-neutral-400 mt-0.5 block">Requires briefing</span>
-        </div>
+        <MetricCard
+          title="Departure Requests"
+          value={requestSlots}
+          subtitle="Waiting for staff review"
+          icon={<MessageCircle className="w-5 h-5" />}
+        />
       </div>
 
       {/* Slots Manifest Listing */}
@@ -177,10 +165,10 @@ export default function DeparturesManagementPage() {
                         <h3 className="font-extrabold text-sm sm:text-base text-neutral-900 leading-snug">
                           {slot.tourTitle}
                         </h3>
-                        {slot.specialFlagsCount > 0 && (
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-200 flex-shrink-0 whitespace-nowrap">
-                            <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-                            <span>{slot.specialFlagsCount} Safety Flag{slot.specialFlagsCount > 1 ? "s" : ""}</span>
+                        {slot.requestCount > 0 && (
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 flex-shrink-0 whitespace-nowrap">
+                            <MessageCircle className="w-3 h-3 flex-shrink-0" />
+                            <span>{slot.requestCount} Request{slot.requestCount > 1 ? "s" : ""} to review</span>
                           </span>
                         )}
                       </div>
@@ -216,15 +204,10 @@ export default function DeparturesManagementPage() {
                 </div>
 
                 {/* Mobile Guest Cards (< md) */}
-                <div className="block md:hidden divide-y divide-neutral-100 p-3 sm:p-4 space-y-3">
+                <div className="block lg:hidden divide-y divide-neutral-100 p-3 sm:p-4 space-y-3">
                   {slot.bookings.map((b) => {
                     const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
-                    const hasDiet =
-                      b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-                      Boolean(b.specialRequirements.otherDietaryOrAllergies);
-                    const hasAccess =
-                      b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-                      Boolean(b.specialRequirements.otherSpecialNeeds);
+                    const requestPreview = bookingRequestPreview(b);
 
                     return (
                       <div key={b.id} className="pt-3 first:pt-0 space-y-2">
@@ -242,27 +225,16 @@ export default function DeparturesManagementPage() {
                           </a>
                         </div>
 
-                        {b.pickupLocationNotes && (
+                        {(b.pickupLocation || b.pickupLocationNotes) && (
                           <p className="text-[11px] text-neutral-600 bg-neutral-50 p-1.5 rounded border border-neutral-100">
-                            <strong>Pickup:</strong> {b.pickupLocationNotes}
+                            <strong>Arrival note:</strong> {b.pickupLocation || b.pickupLocationNotes}
                           </p>
                         )}
 
-                        {(hasDiet || hasAccess) && (
-                          <div className="space-y-1">
-                            {hasDiet && (
-                              <div className="text-[10px] font-bold text-red-700 flex items-center space-x-1">
-                                <Utensils className="w-3 h-3 text-red-600 flex-shrink-0" />
-                                <span className="truncate">{b.specialRequirements.dietaryRestrictions.join(", ") || b.specialRequirements.otherDietaryOrAllergies}</span>
-                              </div>
-                            )}
-                            {hasAccess && (
-                              <div className="text-[10px] font-semibold text-blue-700 flex items-center space-x-1">
-                                <Accessibility className="w-3 h-3 text-blue-600 flex-shrink-0" />
-                                <span className="truncate">{b.specialRequirements.accessibilityNeeds.join(", ")}</span>
-                              </div>
-                            )}
-                          </div>
+                        {requestPreview && (
+                          <p className="text-[11px] text-neutral-600 line-clamp-2">
+                            <strong className="text-neutral-800">Guest request:</strong> {requestPreview}
+                          </p>
                         )}
 
                         <div className="flex items-center justify-between gap-2 pt-1">
@@ -311,15 +283,15 @@ export default function DeparturesManagementPage() {
                 </div>
 
                 {/* Desktop Guest Manifest Roster Table (>= md) */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="w-full min-w-[900px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-neutral-100 text-neutral-400 uppercase tracking-wider font-semibold">
                         <th className="py-2.5 px-4">Ref ID</th>
                         <th className="py-2.5 px-4">Lead Traveler & Contact</th>
                         <th className="py-2.5 px-4">Party</th>
-                        <th className="py-2.5 px-4">Pickup / Arrival Notes</th>
-                        <th className="py-2.5 px-4">Safety & Dietary Flags</th>
+                        <th className="py-2.5 px-4">Guest Arrival Note</th>
+                        <th className="py-2.5 px-4">Guest requests</th>
                         <th className="py-2.5 px-4">Check-In Status</th>
                         <th className="py-2.5 px-4 text-right">Actions</th>
                       </tr>
@@ -327,12 +299,7 @@ export default function DeparturesManagementPage() {
                     <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
                       {slot.bookings.map((b) => {
                         const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
-                        const hasDiet =
-                          b.specialRequirements.dietaryRestrictions.some((d) => d !== "No Dietary Restrictions") ||
-                          Boolean(b.specialRequirements.otherDietaryOrAllergies);
-                        const hasAccess =
-                          b.specialRequirements.accessibilityNeeds.some((a) => a !== "No Special Needs") ||
-                          Boolean(b.specialRequirements.otherSpecialNeeds);
+                        const requestPreview = bookingRequestPreview(b);
 
                         return (
                           <tr key={b.id} className="hover:bg-neutral-50/60 transition-colors">
@@ -353,27 +320,14 @@ export default function DeparturesManagementPage() {
                             </td>
 
                             <td className="py-3 px-4 max-w-[200px] truncate text-neutral-600">
-                              {b.pickupLocationNotes || (
-                                <span className="text-neutral-400 italic">Direct arrival</span>
+                              {b.pickupLocation || b.pickupLocationNotes || (
+                                <span className="text-neutral-400 italic">Arrives at Camp &amp; Explore Kigali</span>
                               )}
                             </td>
 
                             <td className="py-3 px-4 max-w-[220px]">
-                              {hasDiet || hasAccess ? (
-                                <div className="space-y-1">
-                                  {hasDiet && (
-                                    <div className="text-[11px] font-bold text-red-700 flex items-center space-x-1.5 truncate">
-                                      <Utensils className="w-3 h-3 text-red-600 flex-shrink-0" />
-                                      <span className="truncate">{b.specialRequirements.dietaryRestrictions.join(", ") || b.specialRequirements.otherDietaryOrAllergies}</span>
-                                    </div>
-                                  )}
-                                  {hasAccess && (
-                                    <div className="text-[11px] font-semibold text-blue-700 flex items-center space-x-1.5 truncate">
-                                      <Accessibility className="w-3 h-3 text-blue-600 flex-shrink-0" />
-                                      <span className="truncate">{b.specialRequirements.accessibilityNeeds.join(", ")}</span>
-                                    </div>
-                                  )}
-                                </div>
+                              {requestPreview ? (
+                                <span className="text-[11px] text-neutral-700 line-clamp-2" title={requestPreview}>{requestPreview}</span>
                               ) : (
                                 <span className="text-neutral-400 text-[11px]">None</span>
                               )}

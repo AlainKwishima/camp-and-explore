@@ -1,11 +1,11 @@
 import { Metadata } from "next";
-import { StaffManagementView } from "@/components/admin/staff/StaffManagementView";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
-  title: "Staff Management & Access Control | Camp & Explore Kigali Admin",
-  description: "Manage employee credentials, operational roles, and granular privileges.",
+  title: "Admin Settings | Camp & Explore Kigali",
+  description: "Admin settings are not yet available.",
 };
 
 export default function SettingsRedirectPage() {
-  return <StaffManagementView />;
+  redirect("/admin/staff");
 }
