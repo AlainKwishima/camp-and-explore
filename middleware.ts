@@ -2,9 +2,15 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+  const isAdminHost = request.nextUrl.hostname.toLowerCase() === "admin.campandexplorer.com";
+  const isAdminHostRoot = isAdminHost && request.nextUrl.pathname === "/";
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) return NextResponse.next({ request });
+  if (!url || !publishableKey) {
+    return isAdminHostRoot
+      ? NextResponse.rewrite(new URL("/admin", request.url))
+      : NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, publishableKey, {
@@ -33,15 +39,21 @@ export async function middleware(request: NextRequest) {
   if (!isAllowed) {
     const loginUrl = new URL("/login", request.url);
     if (email) loginUrl.searchParams.set("error", "unauthorized");
-    loginUrl.searchParams.set("next", request.nextUrl.pathname);
+    loginUrl.searchParams.set("next", isAdminHostRoot ? "/" : request.nextUrl.pathname);
     const redirect = NextResponse.redirect(loginUrl);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
+  }
+
+  if (isAdminHostRoot) {
+    const rewrite = NextResponse.rewrite(new URL("/admin", request.url));
+    response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+    return rewrite;
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/", "/admin/:path*"],
 };

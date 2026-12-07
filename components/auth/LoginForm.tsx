@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface LoginFormProps {
@@ -38,20 +39,26 @@ export function LoginForm({ configured, errorCode, nextPath }: LoginFormProps) {
       return;
     }
 
-    const destination = nextPath?.startsWith("/admin") ? nextPath : "/admin";
+    const isAdminDomainRoot = window.location.hostname === "admin.campandexplorer.com" && nextPath === "/";
+    const destination = isAdminDomainRoot ? "/" : nextPath?.startsWith("/admin") ? nextPath : "/admin";
     router.replace(destination);
     router.refresh();
   };
 
   return (
     <section className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className="mb-8">
-        <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
-          <LockKeyhole className="h-5 w-5" aria-hidden="true" />
-        </div>
+      <div className="mb-8 text-center">
+        <Image
+          src="/images/logo.jpg"
+          alt="Camp & Explore Kigali"
+          width={96}
+          height={96}
+          priority
+          className="mx-auto mb-5 h-24 w-24 object-contain"
+        />
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-800">Camp & Explore Kigali</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-neutral-950">Admin sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-neutral-600">Sign in with an authorized team account to manage the admin panel.</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-neutral-600">Sign in with an authorized team account to manage the admin panel.</p>
       </div>
 
       {!configured ? (
@@ -109,7 +116,7 @@ export function LoginForm({ configured, errorCode, nextPath }: LoginFormProps) {
         </form>
       )}
 
-      <p className="mt-7 border-t border-neutral-100 pt-5 text-xs leading-5 text-neutral-500">
+      <p className="mt-7 border-t border-neutral-100 pt-5 text-center text-xs leading-5 text-neutral-500">
         Access is limited to email addresses configured for the admin team.
       </p>
     </section>
