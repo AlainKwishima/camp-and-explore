@@ -148,6 +148,52 @@ export const operatingData = {
     if (error) throw error;
   },
 
+  async createManualBooking(input: {
+    id: string;
+    experienceId: string;
+    packageTitle: string;
+    departureDate: string;
+    departureTime: string;
+    adults: number;
+    children: number;
+    leadTraveler: AdminBooking["leadTraveler"];
+    nationality?: string;
+    preferredLanguage: string;
+    preferredLanguageOther?: string;
+    specialRequests?: string;
+    status: AdminBooking["status"];
+    paymentStatus: AdminBooking["paymentStatus"];
+  }): Promise<AdminBooking> {
+    const { data, error } = await createClient()
+      .from("bookings")
+      .insert({
+        booking_code: input.id,
+        experience_id: input.experienceId,
+        tour_title: "",
+        package_id: "manual",
+        package_title: input.packageTitle,
+        departure_date: input.departureDate,
+        departure_time: input.departureTime,
+        adults: input.adults,
+        children: input.children,
+        total_price_rwf: 0,
+        lead_traveler: input.leadTraveler,
+        nationality: input.nationality || null,
+        pickup_location: null,
+        preferred_language: input.preferredLanguage,
+        preferred_language_other: input.preferredLanguage === "Other" ? input.preferredLanguageOther || null : null,
+        special_requests: input.specialRequests || null,
+        status: input.status,
+        payment_status: input.paymentStatus,
+        check_in_status: "not_arrived",
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+    return fromBooking(data as BookingRow);
+  },
+
   async updateBooking(bookingCode: string, updates: Partial<AdminBooking>): Promise<AdminBooking> {
     const payload: Record<string, unknown> = {};
     if (updates.status !== undefined) payload.status = updates.status;

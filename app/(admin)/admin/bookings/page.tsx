@@ -1,18 +1,19 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   Search,
   Download,
   Eye,
   MessageCircle,
+  Plus,
 } from "lucide-react";
 import { operatingData } from "@/lib/services/operatingData";
 import { settingsService } from "@/lib/services/settingsService";
 import { AdminBooking } from "@/types/admin";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { BookingDetailDrawer } from "@/components/admin/bookings/BookingDetailDrawer";
-import { bookingHasRequests, bookingRequestPreview } from "@/lib/admin/bookingRequests";
 import { toLocalDateInputValue } from "@/lib/admin/dates";
 
 const csvCell = (value: string | number | undefined) =>
@@ -59,8 +60,7 @@ export default function BookingsManagementPage() {
         const matchesPhone = b.leadTraveler.phone.toLowerCase().includes(q);
         const matchesEmail = b.leadTraveler.email.toLowerCase().includes(q);
         const matchesTour = b.tourTitle.toLowerCase().includes(q);
-        const matchesRequest = bookingRequestPreview(b).toLowerCase().includes(q);
-        if (!matchesId && !matchesName && !matchesPhone && !matchesEmail && !matchesTour && !matchesRequest) {
+        if (!matchesId && !matchesName && !matchesPhone && !matchesEmail && !matchesTour) {
           return false;
         }
       }
@@ -141,6 +141,13 @@ export default function BookingsManagementPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto flex-shrink-0">
+          <Link
+            href="/admin/bookings/new"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-primary px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-hover"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Booking</span>
+          </Link>
           <button
             type="button"
             onClick={handleExportCSV}
@@ -199,8 +206,6 @@ export default function BookingsManagementPage() {
             </div>
           ) : (
             filteredBookings.map((b) => {
-              const hasRequests = bookingHasRequests(b);
-
               const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
               return (
@@ -236,19 +241,6 @@ export default function BookingsManagementPage() {
                       <span>Departure: <strong>{b.departureDate} at {b.departureTime}</strong></span>
                     </div>
                   </div>
-
-                  {hasRequests && (
-                    <div className="pt-0.5">
-                      <span className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                        b.specialReqAcknowledged
-                          ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
-                          : "bg-amber-50 text-amber-800 border border-amber-200"
-                      }`}>
-                        <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
-                      </span>
-                    </div>
-                  )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-neutral-100 flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                     <button
@@ -288,14 +280,13 @@ export default function BookingsManagementPage() {
                 <th className="py-3.5 px-4">Amount</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-4">Payment</th>
-                <th className="py-3.5 px-4">Guest requests</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 font-medium text-neutral-800">
               {filteredBookings.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-neutral-400">
+                  <td colSpan={8} className="py-12 text-center text-neutral-400">
                     <p className="text-sm font-semibold text-neutral-600">No bookings found</p>
                     <p className="text-xs text-neutral-400 mt-1">
                       Try adjusting your search query or status filter.
@@ -304,8 +295,6 @@ export default function BookingsManagementPage() {
                 </tr>
               ) : (
                 filteredBookings.map((b) => {
-                  const hasRequests = bookingHasRequests(b);
-
                   const cleanPhone = b.leadTraveler.phone.replace(/[^0-9]/g, "");
 
                   return (
@@ -353,24 +342,6 @@ export default function BookingsManagementPage() {
                       {/* Payment Status */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <StatusBadge status={b.paymentStatus} type="payment" />
-                      </td>
-
-                      {/* Special Req Alert */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {hasRequests ? (
-                          <span
-                            className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                              b.specialReqAcknowledged
-                                ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
-                                : "bg-amber-50 text-amber-800 border border-amber-200"
-                            }`}
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>{b.specialReqAcknowledged ? "Reviewed" : "Request"}</span>
-                          </span>
-                        ) : (
-                          <span className="text-neutral-400 text-[11px]">None</span>
-                        )}
                       </td>
 
                       {/* Actions */}

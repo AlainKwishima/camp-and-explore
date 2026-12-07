@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   CalendarCheck,
-  Compass,
   Layers,
   Users,
   Star,
@@ -56,11 +55,6 @@ export function AdminSidebar({
       label: "Bookings",
       href: "/admin/bookings",
       icon: CalendarCheck,
-    },
-    {
-      label: "Daily Departures",
-      href: "/admin/departures",
-      icon: Compass,
     },
     {
       label: "Experience Catalog",

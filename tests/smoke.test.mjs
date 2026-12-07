@@ -24,8 +24,8 @@ test("public pages and admin sign-in render in production mode", async (t) => {
 
 test("every admin section redirects visitors without a session to sign in", async (t) => {
   for (const path of [
-    "/admin", "/admin/analytics", "/admin/bookings", "/admin/customers",
-    "/admin/departures", "/admin/reviews", "/admin/settings", "/admin/staff",
+    "/admin", "/admin/analytics", "/admin/bookings", "/admin/bookings/new",
+    "/admin/customers", "/admin/reviews", "/admin/settings", "/admin/staff",
     "/admin/tours", "/admin/tours/new",
   ]) {
     await t.test(path, async () => {

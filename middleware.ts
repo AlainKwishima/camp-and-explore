@@ -1,9 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdminHost } from "@/lib/admin/hosts";
 
 export async function middleware(request: NextRequest) {
-  const isAdminHost = request.nextUrl.hostname.toLowerCase() === "admin.campandexplorer.com";
-  const isAdminHostRoot = isAdminHost && request.nextUrl.pathname === "/";
+  const adminHost = isAdminHost(request.nextUrl.hostname);
+  const isAdminHostRoot = adminHost && request.nextUrl.pathname === "/";
+  // The main website homepage is public. Only the dedicated admin host's root
+  // should be rewritten to the protected admin dashboard.
+  if (request.nextUrl.pathname === "/" && !adminHost) {
+    return NextResponse.next({ request });
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !publishableKey) {

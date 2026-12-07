@@ -106,8 +106,8 @@ export function AdminHeader({
 
   const getPageTitle = () => {
     if (pathname === "/admin") return "Operations Dashboard";
+    if (pathname === "/admin/bookings/new") return "New Booking";
     if (pathname.startsWith("/admin/bookings")) return "Bookings & Guest Dossier";
-    if (pathname.startsWith("/admin/departures")) return "Daily Departures";
     if (pathname.startsWith("/admin/tours")) return "Experience Catalog";
     if (pathname.startsWith("/admin/customers")) return "Guests Directory";
     if (pathname.startsWith("/admin/reviews")) return "Traveler Reviews";
@@ -118,8 +118,8 @@ export function AdminHeader({
 
   const getShortTitle = () => {
     if (pathname === "/admin") return "Dashboard";
+    if (pathname === "/admin/bookings/new") return "New Booking";
     if (pathname.startsWith("/admin/bookings")) return "Bookings";
-    if (pathname.startsWith("/admin/departures")) return "Departures";
     if (pathname.startsWith("/admin/tours")) return "Catalog";
     if (pathname.startsWith("/admin/customers")) return "Guests";
     if (pathname.startsWith("/admin/reviews")) return "Reviews";

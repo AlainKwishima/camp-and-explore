@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdminHost } from "@/lib/admin/hosts";
 
 interface LoginFormProps {
   configured: boolean;
@@ -39,7 +40,7 @@ export function LoginForm({ configured, errorCode, nextPath }: LoginFormProps) {
       return;
     }
 
-    const isAdminDomainRoot = window.location.hostname === "admin.campandexplorer.com" && nextPath === "/";
+    const isAdminDomainRoot = isAdminHost(window.location.hostname) && nextPath === "/";
     const destination = isAdminDomainRoot ? "/" : nextPath?.startsWith("/admin") ? nextPath : "/admin";
     router.replace(destination);
     router.refresh();
