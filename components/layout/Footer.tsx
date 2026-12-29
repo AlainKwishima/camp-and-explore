@@ -59,12 +59,12 @@ export function Footer() {
             <p className="text-xs text-neutral-400 leading-relaxed mb-3">
               For group visits, school outings, or partnership inquiries, contact our team directly.
             </p>
-            <a
-              href="mailto:campexp18@gmail.com?subject=Group%20and%20partnership%20inquiry"
+            <Link
+              href="/contact"
               className="text-xs font-semibold text-white underline decoration-neutral-600 underline-offset-4 hover:decoration-white transition-colors"
             >
               Contact our team
-            </a>
+            </Link>
           </div>
         </div>
 
