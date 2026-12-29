@@ -144,7 +144,7 @@ export function BookingDetailDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-y-auto overscroll-contain animate-in slide-in-from-right duration-300"
+        className="booking-dossier-print-root w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-y-auto overscroll-contain animate-in slide-in-from-right duration-300"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -178,7 +178,7 @@ export function BookingDetailDrawer({
         {/* Content Body */}
         <div className="p-5 sm:p-6 space-y-6 flex-1 text-sm text-neutral-800">
           {/* Quick Operational Controls Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-neutral-100/70 rounded-xl border border-neutral-200/70">
+          <div className="booking-dossier-controls grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-neutral-100/70 rounded-xl border border-neutral-200/70">
             <div>
               <label className="text-[11px] font-bold text-neutral-600 uppercase tracking-wider block mb-1">
                 Booking Status
@@ -433,7 +433,7 @@ export function BookingDetailDrawer({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3 sticky bottom-0">
+        <div className="booking-dossier-actions p-4 sm:p-5 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3 sticky bottom-0">
           <button
             type="button"
             onClick={handlePrint}

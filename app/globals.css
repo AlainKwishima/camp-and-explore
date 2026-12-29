@@ -234,3 +234,55 @@ body[data-modal-open="true"] [data-sticky-mobile-bar] {
     display: none !important;
   }
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .admin-overlay,
+  .booking-dossier-print-root,
+  .booking-dossier-print-root * {
+    visibility: visible !important;
+  }
+
+  .admin-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+  }
+
+  .booking-dossier-print-root {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .booking-dossier-print-root > :first-child {
+    position: static !important;
+    backdrop-filter: none !important;
+  }
+
+  .booking-dossier-actions,
+  .booking-dossier-controls,
+  .booking-dossier-print-root button,
+  .booking-dossier-print-root select {
+    display: none !important;
+  }
+}
